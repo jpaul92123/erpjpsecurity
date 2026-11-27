@@ -268,16 +268,29 @@ html(lang="es")
       .bg-primary { background: var(--brand) !important; }
 
       /* ================================================
-         HERO SLIDER
+         HERO SLIDER — FULL WIDTH
          ================================================ */
+      #hero-slider {
+        width: 100%;
+        margin: 0;
+      }
+      #hero-slider .carousel-inner {
+        border-radius: 0;
+        overflow: hidden;
+        width: 100%;
+      }
+      #hero-slider .carousel-item {
+        width: 100%;
+      }
+
       .hero-slide {
-        min-height: 520px;
+        min-height: 560px;
         display: flex;
         align-items: center;
-        border-radius: 1.25rem;
         position: relative;
         overflow: hidden;
-        padding: 3rem;
+        padding: 3rem 0;
+        width: 100%;
         background-color: var(--slide-bg);
         color: var(--slide-text);
       }
@@ -320,7 +333,15 @@ html(lang="es")
       }
       .hero-slide-image::before,
       .hero-slide-image::after { display: none; }
-      .hero-content { position: relative; z-index: 2; }
+
+      .hero-content {
+        position: relative;
+        z-index: 2;
+        width: 100%;
+        max-width: 1320px;
+        margin: 0 auto;
+        padding: 0 1.5rem;
+      }
       .hero-slide .hero-icon {
         font-size: 14rem;
         opacity: 0.15;
@@ -330,7 +351,6 @@ html(lang="es")
         transform: translateY(-50%);
         z-index: 1;
       }
-      #hero-slider .carousel-inner { border-radius: 1.25rem; overflow: hidden; }
 
       /* ================================================
          SECCIONES
@@ -1283,7 +1303,7 @@ html(lang="es")
       }
 
       @media (max-width: 768px) {
-        .hero-slide { min-height: 420px; padding: 2rem 1.5rem; }
+        .hero-slide { min-height: 420px; padding: 2rem 0; }
         .hero-slide .hero-icon { font-size: 8rem; opacity: 0.1; }
 
         .category-slide-card { width: 220px; height: 260px; }
@@ -1516,35 +1536,35 @@ html(lang="es")
                   span.d-none.d-sm-inline Ingresar
 
     //- ============================================
-    //- HERO SLIDER
+    //- HERO SLIDER (FULL WIDTH)
     //- ============================================
     - const slides = (setting && setting.heroSlides && setting.heroSlides.length) ? setting.heroSlides.filter(s => s.isActive !== false && (s.title || s.subtitle || s.image)) : []
 
     if slides.length
-      section#hero-slider.carousel.slide.mb-5.mt-3(data-bs-ride="carousel" aria-roledescription="carrusel")
-        .container.position-relative
-          if slides.length > 1
-            .carousel-indicators
-              each slide, i in slides
-                button(
-                  type="button"
-                  data-bs-target="#hero-slider"
-                  data-bs-slide-to=i
-                  class=(i === 0 ? 'active' : '')
-                  aria-label=`Diapositiva ${i + 1}`
-                )
-          .carousel-inner.rounded-4
+      section#hero-slider.carousel.slide.mb-5(data-bs-ride="carousel" aria-roledescription="carrusel")
+        if slides.length > 1
+          .carousel-indicators
             each slide, i in slides
-              .carousel-item(class=(i === 0 ? 'active' : ''))
-                .hero-slide(
-                  class=(slide.image ? 'hero-slide-image' : '')
-                  style=`--slide-bg: ${slide.bgColor || 'var(--brand)'}; --slide-text: ${slide.textColor || '#ffffff'}; ${slide.image ? `background-image: url('${slide.image}');` : ''}`
-                )
-                  if slide.image
-                    .hero-overlay
-                  else
-                    i.fas.hero-icon(class=(setting.icon || 'fa-shield-halved'))
-                  .hero-content.w-100
+              button(
+                type="button"
+                data-bs-target="#hero-slider"
+                data-bs-slide-to=i
+                class=(i === 0 ? 'active' : '')
+                aria-label=`Diapositiva ${i + 1}`
+              )
+        .carousel-inner
+          each slide, i in slides
+            .carousel-item(class=(i === 0 ? 'active' : ''))
+              .hero-slide(
+                class=(slide.image ? 'hero-slide-image' : '')
+                style=`--slide-bg: ${slide.bgColor || 'var(--brand)'}; --slide-text: ${slide.textColor || '#ffffff'}; ${slide.image ? `background-image: url('${slide.image}');` : ''}`
+              )
+                if slide.image
+                  .hero-overlay
+                else
+                  i.fas.hero-icon(class=(setting.icon || 'fa-shield-halved'))
+                .hero-content
+                  .container
                     .row.align-items-center
                       .col-lg-8
                         h1.display-4.fw-bold.mb-3= slide.title || ''
@@ -1556,11 +1576,11 @@ html(lang="es")
                             )
                               i.fas.fa-arrow-right.me-2
                               = slide.buttonText
-          if slides.length > 1
-            button.carousel-control-prev(type="button" data-bs-target="#hero-slider" data-bs-slide="prev" aria-label="Anterior")
-              span.carousel-control-prev-icon
-            button.carousel-control-next(type="button" data-bs-target="#hero-slider" data-bs-slide="next" aria-label="Siguiente")
-              span.carousel-control-next-icon
+        if slides.length > 1
+          button.carousel-control-prev(type="button" data-bs-target="#hero-slider" data-bs-slide="prev" aria-label="Anterior")
+            span.carousel-control-prev-icon
+          button.carousel-control-next(type="button" data-bs-target="#hero-slider" data-bs-slide="next" aria-label="Siguiente")
+            span.carousel-control-next-icon
 
     //- ============================================
     //- BENEFICIOS
@@ -2659,7 +2679,6 @@ html(lang="es")
           });
           return;
         }
-        // Botones "Agregar al carrito" (delegado, cubre los nuevos carruseles)
         const addBtn = e.target.closest('.btn-add-cart');
         if (addBtn) {
           e.preventDefault();
@@ -2714,7 +2733,6 @@ html(lang="es")
           });
         }
 
-        // Fallback de logos de marcas
         document.querySelectorAll('img[data-brand-logo="true"]').forEach(function (img) {
           img.addEventListener('error', function () {
             const parent = this.parentElement;
@@ -2880,7 +2898,6 @@ html(lang="es")
             updateProgress();
           }, { passive: true });
 
-          // Drag con el mouse (desktop)
           let isDown = false;
           let startX = 0;
           let scrollStart = 0;
@@ -2926,7 +2943,6 @@ html(lang="es")
           updateButtons();
           updateProgress();
 
-          // Auto-scroll suave
           const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
           let autoTimer = null;
           let userInteracting = false;
@@ -2977,4 +2993,3 @@ html(lang="es")
           startAuto();
         });
       })();
-                   
