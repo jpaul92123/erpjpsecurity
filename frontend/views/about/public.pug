@@ -12,7 +12,7 @@ block content
     else
       .about-hero-bg.about-hero-bg-default
 
-    //- Overlay
+    //- Overlay más suave
     .about-hero-overlay
 
     //- Círculos decorativos
@@ -165,7 +165,7 @@ block content
                   p.about-value-text= value.description
 
   //- ============================================
-  //- SERVICIOS
+  //- SERVICIOS (con detalle expandible)
   //- ============================================
   if services && services.length
     section.about-section.py-5.bg-light-section
@@ -180,7 +180,7 @@ block content
             | Soluciones integrales de seguridad adaptadas a tus necesidades
 
         .row.g-4
-          each service in services
+          each service, index in services
             .col-md-6.col-lg-4
               .about-service-card
                 //- Imagen
@@ -198,20 +198,41 @@ block content
                   if service.description
                     p.about-service-text= service.description
 
-                  if service.features && service.features.length
-                    ul.about-service-features
-                      each feat in service.features
-                        li
-                          i.fas.fa-check
-                          span= feat
+                  //- Detalle expandible (inicialmente colapsado)
+                  if (service.features && service.features.length) || service.detailedDescription || service.price
+                    .about-service-detail(id=`serviceDetail${index}` style="display: none;")
+                      if service.detailedDescription
+                        p.about-service-detail-text= service.detailedDescription
+                      if service.features && service.features.length
+                        ul.about-service-features
+                          each feat in service.features
+                            li
+                              i.fas.fa-check
+                              span= feat
+                      if service.price
+                        p.about-service-price
+                          i.fas.fa-tag.me-1
+                          = service.price
 
-                  if setting && setting.social && setting.social.whatsapp
-                    a.about-service-cta(
-                      href=`https://wa.me/${setting.social.whatsapp}?text=${encodeURIComponent('Hola, me interesa el servicio: ' + service.title)}`
-                      target="_blank"
-                    )
-                      | Consultar
-                      i.fas.fa-arrow-right.ms-2
+                  .d-flex.align-items-center.justify-content-between.mt-auto
+                    if setting && setting.social && setting.social.whatsapp
+                      a.about-service-cta(
+                        href=`https://wa.me/${setting.social.whatsapp}?text=${encodeURIComponent('Hola, me interesa el servicio: ' + service.title)}`
+                        target="_blank"
+                      )
+                        | Consultar
+                        i.fas.fa-arrow-right.ms-2
+
+                    if (service.features && service.features.length) || service.detailedDescription || service.price
+                      button.about-service-toggle(
+                        type="button"
+                        data-bs-toggle="collapse"
+                        data-bs-target=`#serviceDetail${index}`
+                        aria-expanded="false"
+                        aria-controls=`serviceDetail${index}`
+                      )
+                        | Ver detalles
+                        i.fas.fa-chevron-down.ms-1
 
   //- ============================================
   //- PROYECTOS REALIZADOS
@@ -360,7 +381,7 @@ block content
   //- ============================================
   style.
     /* ================================================
-       HERO
+       HERO (overlay más claro)
        ================================================ */
     .about-hero {
       position: relative;
@@ -380,16 +401,17 @@ block content
     }
 
     .about-hero-bg-default {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #1e293b 100%);
     }
 
+    /* Overlay más suave: reducimos opacidad para que la imagen se vea mejor */
     .about-hero-overlay {
       position: absolute;
       inset: 0;
       background: linear-gradient(135deg,
-        rgba(15, 23, 42, 0.9) 0%,
-        rgba(15, 23, 42, 0.75) 50%,
-        rgba(15, 23, 42, 0.6) 100%);
+        rgba(15, 23, 42, 0.65) 0%,
+        rgba(15, 23, 42, 0.45) 50%,
+        rgba(15, 23, 42, 0.35) 100%);
       z-index: 1;
     }
 
@@ -416,16 +438,16 @@ block content
     }
 
     .about-breadcrumb .breadcrumb-item a {
-      color: rgba(255,255,255,0.6);
+      color: rgba(255,255,255,0.7);
     }
     .about-breadcrumb .breadcrumb-item a:hover {
       color: white;
     }
     .about-breadcrumb .breadcrumb-item.active {
-      color: rgba(255,255,255,0.9);
+      color: rgba(255,255,255,0.95);
     }
     .about-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
-      color: rgba(255,255,255,0.3);
+      color: rgba(255,255,255,0.4);
     }
 
     .about-hero-title {
@@ -435,21 +457,23 @@ block content
       margin-bottom: 0.75rem;
       letter-spacing: -1px;
       line-height: 1.1;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.3);
     }
 
     .about-hero-subtitle {
       font-size: 1.15rem;
-      color: rgba(255,255,255,0.85);
+      color: rgba(255,255,255,0.95);
       margin-bottom: 1.5rem;
       max-width: 600px;
+      text-shadow: 0 1px 5px rgba(0,0,0,0.2);
     }
 
     .about-hero-badge {
       display: inline-flex;
       align-items: center;
-      background: rgba(255,255,255,0.1);
+      background: rgba(255,255,255,0.15);
       backdrop-filter: blur(10px);
-      border: 1px solid rgba(255,255,255,0.2);
+      border: 1px solid rgba(255,255,255,0.3);
       color: white;
       padding: 0.5rem 1.25rem;
       border-radius: 50rem;
@@ -681,7 +705,7 @@ block content
     }
 
     /* ================================================
-       SERVICIOS
+       SERVICIOS (con detalle expandible)
        ================================================ */
     .about-service-card {
       background: white;
@@ -754,10 +778,29 @@ block content
       margin-bottom: 1rem;
     }
 
+    /* Detalle expandible */
+    .about-service-detail {
+      margin-bottom: 1rem;
+      border-top: 1px dashed #e2e8f0;
+      padding-top: 0.75rem;
+    }
+    .about-service-detail-text {
+      font-size: 0.9rem;
+      color: #475569;
+      line-height: 1.7;
+      margin-bottom: 0.75rem;
+    }
+    .about-service-price {
+      font-weight: 700;
+      color: var(--brand);
+      font-size: 0.9rem;
+      margin-bottom: 0.5rem;
+    }
+
     .about-service-features {
       list-style: none;
       padding: 0;
-      margin: 0 0 1.25rem;
+      margin: 0 0 0.5rem;
       display: flex;
       flex-direction: column;
       gap: 0.5rem;
@@ -783,12 +826,37 @@ block content
       font-weight: 600;
       font-size: 0.9rem;
       text-decoration: none;
-      margin-top: auto;
       transition: all 0.2s;
     }
     .about-service-cta:hover {
       color: var(--brand-dark);
       transform: translateX(4px);
+    }
+
+    .about-service-toggle {
+      background: none;
+      border: 1px solid #e2e8f0;
+      border-radius: 50rem;
+      padding: 0.35rem 0.9rem;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #64748b;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .about-service-toggle:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #0f172a;
+    }
+    .about-service-toggle i {
+      transition: transform 0.3s;
+    }
+    .about-service-toggle[aria-expanded="true"] i {
+      transform: rotate(180deg);
     }
 
     /* ================================================
