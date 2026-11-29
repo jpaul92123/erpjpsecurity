@@ -165,7 +165,7 @@ block content
                   p.about-value-text= value.description
 
   //- ============================================
-  //- SERVICIOS (con detalle expandible)
+  //- SERVICIOS (tarjetas con modal de detalle)
   //- ============================================
   if services && services.length
     section.about-section.py-5.bg-light-section
@@ -190,49 +190,85 @@ block content
                   .about-service-image.about-service-image-default
                     i.fas(class=service.icon || 'fa-tools')
 
-                .about-service-body
+                //- Solo título + botón ver más
+                .about-service-body.about-service-body-compact
                   .about-service-icon
                     i.fas(class=service.icon || 'fa-tools')
                   h5.about-service-title= service.title
 
-                  if service.description
-                    p.about-service-text= service.description
+                  .about-service-actions
+                    button.about-service-btn(
+                      type="button"
+                      data-bs-toggle="modal"
+                      data-bs-target=`#serviceModal${index}`
+                    )
+                      | Ver más
+                      i.fas.fa-arrow-right.ms-1
 
-                  //- Detalle expandible (inicialmente colapsado)
-                  if (service.features && service.features.length) || service.detailedDescription || service.price
-                    .about-service-detail(id=`serviceDetail${index}` style="display: none;")
-                      if service.detailedDescription
-                        p.about-service-detail-text= service.detailedDescription
-                      if service.features && service.features.length
-                        ul.about-service-features
-                          each feat in service.features
-                            li
-                              i.fas.fa-check
-                              span= feat
-                      if service.price
-                        p.about-service-price
-                          i.fas.fa-tag.me-1
-                          = service.price
+                //- Modal con toda la información del servicio
+                .modal.fade(
+                  id=`serviceModal${index}`
+                  tabindex="-1"
+                  aria-labelledby=`serviceModalLabel${index}`
+                  aria-hidden="true"
+                )
+                  .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable
+                    .modal-content.about-service-modal
+                      //- Header con imagen
+                      .about-service-modal-header
+                        if service.image
+                          .about-service-modal-img(style=`background-image: url('${service.image}');`)
+                        else
+                          .about-service-modal-img.about-service-modal-img-default
+                            i.fas(class=service.icon || 'fa-tools')
+                        .about-service-modal-overlay
+                        button.btn-close.about-service-modal-close(
+                          type="button"
+                          data-bs-dismiss="modal"
+                          aria-label="Cerrar"
+                        )
+                        .about-service-modal-title-wrap
+                          .about-service-modal-icon
+                            i.fas(class=service.icon || 'fa-tools')
+                          h3.about-service-modal-title(id=`serviceModalLabel${index}`)= service.title
 
-                  .d-flex.align-items-center.justify-content-between.mt-auto
-                    if setting && setting.social && setting.social.whatsapp
-                      a.about-service-cta(
-                        href=`https://wa.me/${setting.social.whatsapp}?text=${encodeURIComponent('Hola, me interesa el servicio: ' + service.title)}`
-                        target="_blank"
-                      )
-                        | Consultar
-                        i.fas.fa-arrow-right.ms-2
+                      //- Body con detalle
+                      .modal-body.about-service-modal-body
+                        if service.description
+                          p.about-service-modal-text= service.description
 
-                    if (service.features && service.features.length) || service.detailedDescription || service.price
-                      button.about-service-toggle(
-                        type="button"
-                        data-bs-toggle="collapse"
-                        data-bs-target=`#serviceDetail${index}`
-                        aria-expanded="false"
-                        aria-controls=`serviceDetail${index}`
-                      )
-                        | Ver detalles
-                        i.fas.fa-chevron-down.ms-1
+                        if service.detailedDescription
+                          p.about-service-modal-text= service.detailedDescription
+
+                        if service.features && service.features.length
+                          h6.about-service-modal-subtitle
+                            i.fas.fa-list-check.me-2
+                            | Características
+                          ul.about-service-features
+                            each feat in service.features
+                              li
+                                i.fas.fa-check
+                                span= feat
+
+                        if service.price
+                          .about-service-modal-price
+                            i.fas.fa-tag.me-2
+                            = service.price
+
+                      //- Footer con CTA
+                      .modal-footer.about-service-modal-footer
+                        button.btn.btn-outline-secondary.rounded-pill.px-4(
+                          type="button"
+                          data-bs-dismiss="modal"
+                        )
+                          | Cerrar
+                        if setting && setting.social && setting.social.whatsapp
+                          a.btn.btn-primary.rounded-pill.px-4(
+                            href=`https://wa.me/${setting.social.whatsapp}?text=${encodeURIComponent('Hola, me interesa el servicio: ' + service.title)}`
+                            target="_blank"
+                          )
+                            i.fab.fa-whatsapp.me-2
+                            | Consultar
 
   //- ============================================
   //- PROYECTOS REALIZADOS
@@ -705,7 +741,7 @@ block content
     }
 
     /* ================================================
-       SERVICIOS (con detalle expandible)
+       SERVICIOS (tarjeta compacta + modal)
        ================================================ */
     .about-service-card {
       background: white;
@@ -724,7 +760,7 @@ block content
     }
 
     .about-service-image {
-      height: 200px;
+      height: 220px;
       background-size: cover;
       background-position: center;
       position: relative;
@@ -746,6 +782,9 @@ block content
       flex-direction: column;
       position: relative;
     }
+    .about-service-body-compact {
+      padding-top: 2rem;
+    }
 
     .about-service-icon {
       position: absolute;
@@ -764,99 +803,189 @@ block content
     }
 
     .about-service-title {
-      font-size: 1.2rem;
+      font-size: 1.15rem;
       font-weight: 700;
       color: #0f172a;
-      margin-bottom: 0.75rem;
+      margin-bottom: 1.25rem;
       padding-right: 60px;
+      line-height: 1.3;
     }
 
-    .about-service-text {
-      color: #64748b;
-      font-size: 0.9rem;
-      line-height: 1.6;
-      margin-bottom: 1rem;
+    .about-service-actions {
+      margin-top: auto;
     }
 
-    /* Detalle expandible */
-    .about-service-detail {
-      margin-bottom: 1rem;
-      border-top: 1px dashed #e2e8f0;
-      padding-top: 0.75rem;
+    .about-service-btn {
+      display: inline-flex;
+      align-items: center;
+      background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+      color: white;
+      border: none;
+      border-radius: 50rem;
+      padding: 0.5rem 1.25rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.25s;
+      box-shadow: 0 4px 12px rgba(13, 110, 253, 0.25);
     }
-    .about-service-detail-text {
-      font-size: 0.9rem;
-      color: #475569;
-      line-height: 1.7;
-      margin-bottom: 0.75rem;
+    .about-service-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(13, 110, 253, 0.35);
+      color: white;
     }
-    .about-service-price {
-      font-weight: 700;
+    .about-service-btn i {
+      transition: transform 0.25s;
+    }
+    .about-service-btn:hover i {
+      transform: translateX(3px);
+    }
+
+    /* ================================================
+       MODAL DE SERVICIO
+       ================================================ */
+    .about-service-modal {
+      border: none;
+      border-radius: 1.25rem;
+      overflow: hidden;
+    }
+
+    .about-service-modal-header {
+      position: relative;
+      height: 220px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+
+    .about-service-modal-img {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+    }
+    .about-service-modal-img-default {
+      background: linear-gradient(135deg, #0d6efd, #0a58ca);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: white;
+      font-size: 4rem;
+      opacity: 0.9;
+    }
+
+    .about-service-modal-overlay {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(to top, rgba(15,23,42,0.85) 0%, rgba(15,23,42,0.3) 60%, transparent 100%);
+    }
+
+    .about-service-modal-close {
+      position: absolute;
+      top: 1rem;
+      right: 1rem;
+      z-index: 3;
+      background-color: rgba(255,255,255,0.9);
+      border-radius: 50%;
+      padding: 0.5rem;
+      opacity: 1;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    }
+    .about-service-modal-close:hover {
+      background-color: white;
+      opacity: 1;
+    }
+
+    .about-service-modal-title-wrap {
+      position: absolute;
+      bottom: 1.25rem;
+      left: 1.5rem;
+      right: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      z-index: 2;
+    }
+
+    .about-service-modal-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 0.85rem;
+      background: white;
       color: var(--brand);
-      font-size: 0.9rem;
-      margin-bottom: 0.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+      box-shadow: 0 6px 18px rgba(0,0,0,0.2);
+    }
+
+    .about-service-modal-title {
+      color: white;
+      font-size: 1.4rem;
+      font-weight: 800;
+      margin: 0;
+      letter-spacing: -0.3px;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    }
+
+    .about-service-modal-body {
+      padding: 1.75rem;
+    }
+
+    .about-service-modal-text {
+      color: #475569;
+      font-size: 0.95rem;
+      line-height: 1.75;
+      margin-bottom: 1rem;
+    }
+
+    .about-service-modal-subtitle {
+      font-size: 1rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 1.25rem 0 0.75rem;
+    }
+
+    .about-service-modal-price {
+      display: inline-flex;
+      align-items: center;
+      background: rgba(13, 110, 253, 0.1);
+      color: var(--brand);
+      padding: 0.5rem 1rem;
+      border-radius: 0.75rem;
+      font-weight: 700;
+      font-size: 0.95rem;
+      margin-top: 1rem;
     }
 
     .about-service-features {
       list-style: none;
       padding: 0;
-      margin: 0 0 0.5rem;
+      margin: 0;
       display: flex;
       flex-direction: column;
-      gap: 0.5rem;
+      gap: 0.6rem;
     }
     .about-service-features li {
       display: flex;
       align-items: flex-start;
-      gap: 0.5rem;
-      font-size: 0.85rem;
+      gap: 0.6rem;
+      font-size: 0.9rem;
       color: #475569;
+      line-height: 1.5;
     }
     .about-service-features li i {
       color: #10b981;
-      font-size: 0.75rem;
+      font-size: 0.8rem;
       margin-top: 4px;
       flex-shrink: 0;
     }
 
-    .about-service-cta {
-      display: inline-flex;
-      align-items: center;
-      color: var(--brand);
-      font-weight: 600;
-      font-size: 0.9rem;
-      text-decoration: none;
-      transition: all 0.2s;
-    }
-    .about-service-cta:hover {
-      color: var(--brand-dark);
-      transform: translateX(4px);
-    }
-
-    .about-service-toggle {
-      background: none;
-      border: 1px solid #e2e8f0;
-      border-radius: 50rem;
-      padding: 0.35rem 0.9rem;
-      font-size: 0.8rem;
-      font-weight: 600;
-      color: #64748b;
-      cursor: pointer;
-      transition: all 0.2s;
-      display: inline-flex;
-      align-items: center;
-      gap: 0.35rem;
-    }
-    .about-service-toggle:hover {
-      background: #f1f5f9;
-      border-color: #cbd5e1;
-      color: #0f172a;
-    }
-    .about-service-toggle i {
-      transition: transform 0.3s;
-    }
-    .about-service-toggle[aria-expanded="true"] i {
-      transform: rotate(180deg);
+    .about-service-modal-footer {
+      border-top: 1px solid #f1f5f9;
+      padding: 1rem 1.75rem;
+      gap: 0.5rem;
     }
 
     /* ================================================
