@@ -863,7 +863,7 @@ html(lang="es")
       .btn-add-cart i { font-size: 0.8rem; }
 
       /* ================================================
-         🆕 PRODUCTOS POR CATEGORÍA (carruseles horizontales)
+         PRODUCTOS POR CATEGORÍA (carruseles horizontales)
          ================================================ */
       .category-products-block {
         background: #fff;
@@ -1088,6 +1088,239 @@ html(lang="es")
         text-transform: uppercase;
         letter-spacing: 0.5px;
         margin-top: 0.25rem;
+      }
+
+      /* ================================================
+         NOSOTROS PREVIEW — CARRUSEL DE FONDO
+         ================================================ */
+      .about-preview-carousel {
+        position: relative;
+        overflow: hidden;
+        min-height: 420px;
+        padding: 3rem;
+      }
+
+      .about-preview-bg {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        border-radius: inherit;
+        overflow: hidden;
+      }
+      .about-preview-bg .carousel-inner,
+      .about-preview-bg .carousel-item {
+        height: 100%;
+      }
+      .about-preview-bg-img {
+        width: 100%;
+        height: 100%;
+        min-height: 420px;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        transform: scale(1.05);
+        transition: transform 8s ease-out;
+      }
+      .about-preview-bg .carousel-item.active .about-preview-bg-img {
+        transform: scale(1.15);
+      }
+
+      .about-preview-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        background: linear-gradient(135deg,
+          rgba(15, 23, 42, 0.92) 0%,
+          rgba(15, 23, 42, 0.78) 45%,
+          rgba(15, 23, 42, 0.55) 75%,
+          rgba(15, 23, 42, 0.35) 100%);
+        border-radius: inherit;
+      }
+
+      .about-preview-indicators {
+        position: absolute;
+        bottom: 1.25rem;
+        right: 1.5rem;
+        z-index: 3;
+        display: flex;
+        gap: 0.4rem;
+      }
+      .about-preview-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        border: none;
+        background: rgba(255, 255, 255, 0.35);
+        padding: 0;
+        cursor: pointer;
+        transition: all 0.25s;
+      }
+      .about-preview-dot.active {
+        background: white;
+        width: 26px;
+        border-radius: 50rem;
+      }
+
+      @media (max-width: 768px) {
+        .about-preview-carousel { padding: 2rem 1.5rem; min-height: 380px; }
+        .about-preview-bg-img { min-height: 380px; }
+      }
+
+      /* ================================================
+         NUESTROS KITS — CARRUSEL
+         ================================================ */
+      .kit-carousel-section {
+        background: #fff;
+        border-radius: 1.25rem;
+        padding: 1.75rem 1.5rem 1.25rem;
+        box-shadow: 0 8px 28px rgba(15, 23, 42, 0.08);
+        border: 1px solid #eef2f7;
+      }
+
+      .kit-carousel-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.25rem;
+      }
+
+      .kit-carousel-badge {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(13, 110, 253, 0.1);
+        color: var(--brand);
+        padding: 0.35rem 0.85rem;
+        border-radius: 50rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 1px;
+        margin-bottom: 0.5rem;
+      }
+
+      .kit-carousel-title {
+        font-size: 1.65rem;
+        font-weight: 800;
+        color: #0f172a;
+        margin: 0 0 0.25rem;
+        letter-spacing: -0.5px;
+        line-height: 1.2;
+      }
+
+      .kit-carousel-subtitle {
+        color: #64748b;
+        font-size: 0.9rem;
+        margin: 0;
+        max-width: 560px;
+      }
+
+      .kit-carousel-cta {
+        display: inline-flex;
+        align-items: center;
+        background: linear-gradient(135deg, var(--brand), var(--brand-dark));
+        color: white;
+        border-radius: 50rem;
+        padding: 0.6rem 1.25rem;
+        font-size: 0.85rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: all 0.2s;
+        box-shadow: 0 4px 14px rgba(13, 110, 253, 0.3);
+        white-space: nowrap;
+      }
+      .kit-carousel-cta:hover {
+        color: white;
+        transform: translateY(-2px);
+        box-shadow: 0 8px 22px rgba(13, 110, 253, 0.4);
+      }
+
+      .kit-carousel-wrapper {
+        position: relative;
+      }
+
+      .kit-carousel {
+        display: flex;
+        gap: 1rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-behavior: smooth;
+        scroll-snap-type: x mandatory;
+        padding: 0.35rem 0.35rem 0.75rem;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        cursor: grab;
+      }
+      .kit-carousel::-webkit-scrollbar { display: none; }
+      .kit-carousel:active { cursor: grabbing; }
+
+      .kit-slide {
+        flex: 0 0 auto;
+        width: calc(25% - 0.75rem);
+        scroll-snap-align: start;
+      }
+      .kit-slide .product-card { height: 100%; }
+
+      .kit-nav-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: #fff;
+        color: var(--brand);
+        border: 1px solid #dbeafe;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+        z-index: 5;
+        transition: all 0.2s;
+        padding: 0;
+      }
+      .kit-nav-btn:hover {
+        background: var(--brand);
+        color: #fff;
+        border-color: var(--brand);
+        transform: translateY(-50%) scale(1.05);
+      }
+      .kit-nav-btn:disabled {
+        opacity: 0.35;
+        cursor: not-allowed;
+        pointer-events: none;
+      }
+      .kit-nav-prev { left: -8px; }
+      .kit-nav-next { right: -8px; }
+
+      .kit-carousel-progress {
+        height: 3px;
+        background: #eef2f7;
+        border-radius: 3px;
+        margin-top: 0.5rem;
+        overflow: hidden;
+      }
+      .kit-carousel-progress-bar {
+        height: 100%;
+        width: 8%;
+        background: var(--brand);
+        border-radius: 3px;
+        transition: width 0.15s linear;
+      }
+
+      @media (max-width: 991px) {
+        .kit-slide { width: calc(33.333% - 0.67rem); }
+      }
+      @media (max-width: 768px) {
+        .kit-carousel-section { padding: 1.25rem 1rem 1rem; }
+        .kit-carousel-title { font-size: 1.35rem; }
+        .kit-slide { width: calc(50% - 0.5rem); }
+        .kit-nav-btn { width: 34px; height: 34px; }
+      }
+      @media (max-width: 576px) {
+        .kit-nav-btn { display: none; }
       }
 
       /* ================================================
@@ -1794,7 +2027,7 @@ html(lang="es")
             p.text-muted No hay productos disponibles.
 
     //- ============================================
-    //- 🆕 PRODUCTOS POR CATEGORÍA (carruseles)
+    //- PRODUCTOS POR CATEGORÍA (carruseles)
     //- ============================================
     if productsByCategory && productsByCategory.length
       section#productos-categoria.mb-5
@@ -1898,31 +2131,104 @@ html(lang="es")
                   .prod-carousel-progress-bar(id=`progress-${idx}`)
 
     //- ============================================
-    //- OFERTA ESPECIAL
+    //- NUESTROS KITS (carrusel de productos de la categoría "Kits")
     //- ============================================
-    section.mb-5
-      .container
-        .row.g-4
-          .col-lg-8
-            .p-5.rounded-4.h-100.position-relative.overflow-hidden(style="background: linear-gradient(135deg, #1e293b, #0f172a); color: white;")
-              .position-relative(style="z-index:2;")
-                span.badge.bg-warning.text-dark.rounded-pill.mb-3.px-3.py-2 Oferta Especial
-                h3.fw-bold.mb-3 Kit de seguridad completo
-                p.mb-4 Cámaras + Alarma + Instalación. Todo lo que necesitas para proteger tu hogar en un solo paquete.
-                .d-flex.align-items-baseline.gap-3.mb-4
-                  span.display-5.fw-bold.text-warning S/. 1,299
-                  span.text-white-50.text-decoration-line-through S/. 1,899
-                a.btn.btn-warning.rounded-pill.px-4.text-dark.fw-bold(href="/products")
-                  | Aprovechar Oferta
-                  i.fas.fa-arrow-right.ms-2
-          .col-lg-4
-            .p-5.rounded-4.h-100.position-relative.overflow-hidden(style="background: linear-gradient(135deg, #7c3aed, #5b21b6); color: white;")
-              .position-relative(style="z-index:2;")
-                i.fas.fa-percent.fa-3x.mb-3.opacity-50
-                h3.fw-bold.mb-3 Descuentos hasta 40%
-                p.mb-4 En equipos seleccionados
-                a.btn.btn-light.rounded-pill.px-4(href="/products")
-                  | Ver Ofertas
+    - const kitBlock = (productsByCategory && productsByCategory.length)
+        ? productsByCategory.find(function (b) {
+            return b.category && /kit/i.test(b.category.name) && b.products && b.products.length;
+          })
+        : null
+    - const kitCategory = kitBlock ? kitBlock.category : null
+    - const kitProducts = kitBlock ? kitBlock.products : []
+
+    if kitBlock && kitProducts.length
+      section#kits.mb-5
+        .container
+          .kit-carousel-section
+            .kit-carousel-header
+              .kit-carousel-title-wrap
+                .kit-carousel-badge
+                  i.fas.fa-box-open.me-1
+                  | Nuestros Kits
+                h2.kit-carousel-title= kitCategory.name
+                p.kit-carousel-subtitle
+                  | Paquetes completos listos para instalar. Todo lo que necesitas en un solo kit.
+
+              a.kit-carousel-cta(href=`/products?category=${kitCategory._id}`)
+                | Ver todos los kits
+                i.fas.fa-arrow-right.ms-2
+
+            .kit-carousel-wrapper
+              button.kit-nav-btn.kit-nav-prev(
+                type="button"
+                aria-label="Anterior"
+                data-kit-dir="-1"
+              )
+                i.fas.fa-chevron-left
+              .kit-carousel#kitCarousel
+                each product in kitProducts
+                  - const hasDiscount = product.discount && product.discount > 0
+                  - const basePrice = Number(product.customerPrice) || 0
+                  - const computedFinal = hasDiscount ? (basePrice * (1 - product.discount / 100)) : basePrice
+                  - const finalPrice = (product.finalPrice != null && !isNaN(product.finalPrice)) ? Number(product.finalPrice) : computedFinal
+                  - const displayFinal = finalPrice.toFixed(2)
+                  - const displayOld = basePrice.toFixed(2)
+                  - const showOld = hasDiscount && basePrice > finalPrice
+                  .kit-slide
+                    .product-card.card.border-0.shadow-sm
+                      .product-media
+                        a.product-img-link(href="/products/" + product._id title=product.name)
+                          .product-img-wrap
+                            if product.image
+                              img(src=product.image alt=product.name loading="lazy" decoding="async")
+                            else
+                              i.fas.fa-image.fa-4x.text-muted
+                        if hasDiscount
+                          span.product-badge.badge-sale= '-' + product.discount + '%'
+                        else if product.isNew
+                          span.product-badge.badge-new Nuevo
+                        .product-actions
+                          button.icon-btn.fav-btn(
+                            type="button"
+                            title="Favoritos"
+                            aria-label="Agregar a favoritos"
+                            data-id=product._id
+                            data-name=product.name
+                            data-price=displayFinal
+                            data-image=(product.image || '')
+                          )
+                            i.fas.fa-heart
+                          a.icon-btn(href="/products/" + product._id title="Ver detalle" aria-label="Ver detalle")
+                            i.fas.fa-eye
+                      .product-info
+                        .product-cat= kitCategory.name
+                        a.product-title.text-decoration-none(href="/products/" + product._id)= product.name
+                        if product.model
+                          small.product-model
+                            i.fas.fa-tag.me-1
+                            = product.model
+                        .product-price
+                          span.price-current S/. #{displayFinal}
+                          if showOld
+                            span.price-old S/. #{displayOld}
+                        button.btn-add-cart(
+                          type="button"
+                          data-id=product._id
+                          data-name=product.name
+                          data-price=displayFinal
+                          data-image=(product.image || '')
+                        )
+                          i.fas.fa-cart-plus.me-1
+                          | Agregar
+              button.kit-nav-btn.kit-nav-next(
+                type="button"
+                aria-label="Siguiente"
+                data-kit-dir="1"
+              )
+                i.fas.fa-chevron-right
+
+            .kit-carousel-progress
+              .kit-carousel-progress-bar#kitProgress
 
     //- ============================================
     //- SERVICIOS
@@ -1953,11 +2259,44 @@ html(lang="es")
               p.text-muted.mb-0 Te ayudamos a elegir la mejor solución de seguridad para tus necesidades.
 
     //- ============================================
-    //- NOSOTROS PREVIEW
+    //- NOSOTROS PREVIEW (carrusel de fondo con imágenes)
     //- ============================================
+    - const aboutSlides = (productsByCategory && productsByCategory.length)
+        ? productsByCategory
+            .map(function (b) { return (b.products && b.products[0]) ? { img: b.products[0].image, cat: b.category.name, product: b.products[0].name } : null; })
+            .filter(Boolean)
+        : ((latestProducts && latestProducts.length)
+            ? latestProducts.slice(0, 6).map(function (p) { return { img: p.image, cat: (p.category && p.category.name) || 'Seguridad', product: p.name }; }).filter(function (s) { return s.img; })
+            : [])
+
+    - const aboutFallbackImgs = [
+        'https://images.unsplash.com/photo-1558002038-1055907df827?w=1600&q=80',
+        'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=1600&q=80',
+        'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=1600&q=80',
+        'https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=1600&q=80'
+      ]
+    - const aboutSlidesFinal = aboutSlides.length ? aboutSlides : aboutFallbackImgs.map(function (img, i) { return { img: img, cat: 'Seguridad', product: 'Proyecto ' + (i + 1) }; })
+
     section#nosotros.mb-5
       .container
-        .about-preview
+        .about-preview.about-preview-carousel.position-relative.overflow-hidden
+          //- Carrusel de fondo
+          .about-preview-bg.carousel.slide(
+            id="aboutPreviewCarousel"
+            data-bs-ride="carousel"
+            data-bs-interval="5000"
+          )
+            .carousel-inner.h-100
+              each slide, i in aboutSlidesFinal
+                .carousel-item.h-100(class=(i === 0 ? 'active' : ''))
+                  .about-preview-bg-img(
+                    style=`background-image: url('${slide.img}');`
+                  )
+
+          //- Overlay
+          .about-preview-overlay
+
+          //- Contenido encima
           .row.align-items-center.position-relative(style="z-index: 2;")
             .col-lg-7
               .about-preview-badge
@@ -1965,7 +2304,7 @@ html(lang="es")
                 | Sobre Nosotros
               h2.fw-bold.mb-3(style="font-size: 2rem; letter-spacing: -0.5px;")
                 | Más que una empresa, tu aliado en seguridad
-              p.mb-4(style="opacity: 0.85; line-height: 1.7;")
+              p.mb-4(style="opacity: 0.9; line-height: 1.7;")
                 | Somos especialistas en soluciones integrales de seguridad electrónica.
                 | Combinamos tecnología de punta, técnicos certificados y un servicio
                 | personalizado para proteger lo que más te importa.
@@ -1996,6 +2335,18 @@ html(lang="es")
                 .about-preview-stat
                   .about-preview-stat-number 24/7
                   .about-preview-stat-label Soporte
+
+          //- Indicadores (puntos) encima, abajo a la derecha
+          if aboutSlidesFinal.length > 1
+            .about-preview-indicators
+              each slide, i in aboutSlidesFinal
+                button.about-preview-dot(
+                  type="button"
+                  data-bs-target="#aboutPreviewCarousel"
+                  data-bs-slide-to=i
+                  class=(i === 0 ? 'active' : '')
+                  aria-label=`Imagen ${i + 1}`
+                )
 
     //- ============================================
     //- TESTIMONIOS
@@ -2848,7 +3199,7 @@ html(lang="es")
       })();
 
       /* ============================================================
-         🆕 CARRUSELES DE PRODUCTOS POR CATEGORÍA
+         CARRUSELES DE PRODUCTOS POR CATEGORÍA
          ============================================================ */
       (function initCategoryProductsCarousels() {
         const carousels = document.querySelectorAll('.prod-carousel');
@@ -2992,4 +3343,95 @@ html(lang="es")
 
           startAuto();
         });
+      })();
+
+      /* ============================================================
+         NUESTROS KITS — CARRUSEL
+         ============================================================ */
+      (function initKitCarousel() {
+        const carousel = document.getElementById('kitCarousel');
+        if (!carousel) return;
+
+        const wrapper = carousel.closest('.kit-carousel-wrapper');
+        const btnPrev = wrapper ? wrapper.querySelector('.kit-nav-prev') : null;
+        const btnNext = wrapper ? wrapper.querySelector('.kit-nav-next') : null;
+        const progressBar = document.getElementById('kitProgress');
+
+        function getScrollAmount() {
+          const slide = carousel.querySelector('.kit-slide');
+          return slide ? slide.offsetWidth + 16 : 280;
+        }
+
+        function updateButtons() {
+          if (!btnPrev || !btnNext) return;
+          const atStart = carousel.scrollLeft <= 4;
+          const atEnd = carousel.scrollLeft + carousel.clientWidth >= carousel.scrollWidth - 4;
+          btnPrev.disabled = atStart;
+          btnNext.disabled = atEnd;
+        }
+
+        function updateProgress() {
+          if (!progressBar) return;
+          const max = carousel.scrollWidth - carousel.clientWidth;
+          const pct = max > 0 ? (carousel.scrollLeft / max) * 100 : 0;
+          progressBar.style.width = Math.max(pct, 8) + '%';
+        }
+
+        if (btnPrev) {
+          btnPrev.addEventListener('click', function () {
+            carousel.scrollBy({ left: -getScrollAmount() * 2, behavior: 'smooth' });
+          });
+        }
+        if (btnNext) {
+          btnNext.addEventListener('click', function () {
+            carousel.scrollBy({ left: getScrollAmount() * 2, behavior: 'smooth' });
+          });
+        }
+
+        carousel.addEventListener('scroll', function () {
+          updateButtons();
+          updateProgress();
+        }, { passive: true });
+
+        // Drag con mouse
+        let isDown = false;
+        let startX = 0;
+        let scrollStart = 0;
+        let moved = false;
+
+        carousel.addEventListener('mousedown', function (e) {
+          if (e.target.closest('button, a')) return;
+          isDown = true;
+          moved = false;
+          startX = e.pageX - carousel.offsetLeft;
+          scrollStart = carousel.scrollLeft;
+          carousel.style.cursor = 'grabbing';
+        });
+        carousel.addEventListener('mouseleave', function () {
+          isDown = false;
+          carousel.style.cursor = '';
+        });
+        carousel.addEventListener('mouseup', function () {
+          isDown = false;
+          carousel.style.cursor = '';
+        });
+        carousel.addEventListener('mousemove', function (e) {
+          if (!isDown) return;
+          e.preventDefault();
+          const x = e.pageX - carousel.offsetLeft;
+          const walk = (x - startX) * 1.4;
+          if (Math.abs(walk) > 5) moved = true;
+          carousel.scrollLeft = scrollStart - walk;
+        });
+        carousel.addEventListener('click', function (e) {
+          if (moved) {
+            e.preventDefault();
+            e.stopPropagation();
+            moved = false;
+          }
+        }, true);
+
+        window.addEventListener('resize', updateButtons);
+        updateButtons();
+        updateProgress();
       })();
