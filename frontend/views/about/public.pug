@@ -165,7 +165,7 @@ block content
                   p.about-value-text= value.description
 
   //- ============================================
-  //- SERVICIOS (tarjetas con modal de detalle)
+  //- SERVICIOS (solo tarjeta con título + Ver más)
   //- ============================================
   if services && services.length
     section.about-section.py-5.bg-light-section
@@ -190,7 +190,7 @@ block content
                   .about-service-image.about-service-image-default
                     i.fas(class=service.icon || 'fa-tools')
 
-                //- Solo título + botón ver más
+                //- Solo título + botón Ver más
                 .about-service-body.about-service-body-compact
                   .about-service-icon
                     i.fas(class=service.icon || 'fa-tools')
@@ -204,71 +204,6 @@ block content
                     )
                       | Ver más
                       i.fas.fa-arrow-right.ms-1
-
-                //- Modal con toda la información del servicio
-                .modal.fade(
-                  id=`serviceModal${index}`
-                  tabindex="-1"
-                  aria-labelledby=`serviceModalLabel${index}`
-                  aria-hidden="true"
-                )
-                  .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable
-                    .modal-content.about-service-modal
-                      //- Header con imagen
-                      .about-service-modal-header
-                        if service.image
-                          .about-service-modal-img(style=`background-image: url('${service.image}');`)
-                        else
-                          .about-service-modal-img.about-service-modal-img-default
-                            i.fas(class=service.icon || 'fa-tools')
-                        .about-service-modal-overlay
-                        button.btn-close.about-service-modal-close(
-                          type="button"
-                          data-bs-dismiss="modal"
-                          aria-label="Cerrar"
-                        )
-                        .about-service-modal-title-wrap
-                          .about-service-modal-icon
-                            i.fas(class=service.icon || 'fa-tools')
-                          h3.about-service-modal-title(id=`serviceModalLabel${index}`)= service.title
-
-                      //- Body con detalle
-                      .modal-body.about-service-modal-body
-                        if service.description
-                          p.about-service-modal-text= service.description
-
-                        if service.detailedDescription
-                          p.about-service-modal-text= service.detailedDescription
-
-                        if service.features && service.features.length
-                          h6.about-service-modal-subtitle
-                            i.fas.fa-list-check.me-2
-                            | Características
-                          ul.about-service-features
-                            each feat in service.features
-                              li
-                                i.fas.fa-check
-                                span= feat
-
-                        if service.price
-                          .about-service-modal-price
-                            i.fas.fa-tag.me-2
-                            = service.price
-
-                      //- Footer con CTA
-                      .modal-footer.about-service-modal-footer
-                        button.btn.btn-outline-secondary.rounded-pill.px-4(
-                          type="button"
-                          data-bs-dismiss="modal"
-                        )
-                          | Cerrar
-                        if setting && setting.social && setting.social.whatsapp
-                          a.btn.btn-primary.rounded-pill.px-4(
-                            href=`https://wa.me/${setting.social.whatsapp}?text=${encodeURIComponent('Hola, me interesa el servicio: ' + service.title)}`
-                            target="_blank"
-                          )
-                            i.fab.fa-whatsapp.me-2
-                            | Consultar
 
   //- ============================================
   //- PROYECTOS REALIZADOS
@@ -326,59 +261,6 @@ block content
                   if project.description
                     p.about-project-description= project.description
 
-                //- Modal con galería
-                if project.images && project.images.length
-                  .modal.fade(id=`projectModal${index}` tabindex="-1")
-                    .modal-dialog.modal-lg.modal-dialog-centered
-                      .modal-content.rounded-4.border-0
-                        .modal-header.border-0
-                          div
-                            h5.modal-title.fw-bold.mb-0= project.client
-                            small.text-muted
-                              i.fas.fa-map-marker-alt.me-1
-                              = project.address
-                          button.btn-close(type="button" data-bs-dismiss="modal")
-
-                        .modal-body
-                          //- Carrusel de fotos
-                          #projectCarousel.project-carousel.carousel.slide(
-                            data-bs-ride="carousel"
-                          )
-                            if project.images.length > 1
-                              .carousel-indicators
-                                each img, i in project.images
-                                  button(
-                                    type="button"
-                                    data-bs-target=`#projectCarousel`
-                                    data-bs-slide-to=i
-                                    class=(i === 0 ? 'active' : '')
-                                  )
-                            .carousel-inner.rounded-3
-                              each img, i in project.images
-                                .carousel-item(class=(i === 0 ? 'active' : ''))
-                                  img.about-project-modal-img(
-                                    src=img
-                                    alt=`${project.client} - ${i+1}`
-                                  )
-                            if project.images.length > 1
-                              button.carousel-control-prev(
-                                type="button"
-                                data-bs-target=`#projectCarousel`
-                                data-bs-slide="prev"
-                              )
-                                span.carousel-control-prev-icon
-                              button.carousel-control-next(
-                                type="button"
-                                data-bs-target=`#projectCarousel`
-                                data-bs-slide="next"
-                              )
-                                span.carousel-control-next-icon
-
-                          if project.description
-                            .mt-3
-                              h6.fw-bold Descripción
-                              p.text-muted.mb-0= project.description
-
   //- ============================================
   //- CTA FINAL
   //- ============================================
@@ -413,6 +295,138 @@ block content
                   | Llamar
 
   //- ============================================
+  //- MODALES DE SERVICIOS (fuera de las tarjetas)
+  //- ============================================
+  if services && services.length
+    each service, index in services
+      .modal.fade.about-service-modal-fade(
+        id=`serviceModal${index}`
+        tabindex="-1"
+        aria-labelledby=`serviceModalLabel${index}`
+        aria-hidden="true"
+      )
+        .modal-dialog.modal-lg.modal-dialog-centered.modal-dialog-scrollable
+          .modal-content.about-service-modal
+            //- Header con imagen
+            .about-service-modal-header
+              if service.image
+                .about-service-modal-img(style=`background-image: url('${service.image}');`)
+              else
+                .about-service-modal-img.about-service-modal-img-default
+                  i.fas(class=service.icon || 'fa-tools')
+              .about-service-modal-overlay
+              button.btn-close.about-service-modal-close(
+                type="button"
+                data-bs-dismiss="modal"
+                aria-label="Cerrar"
+              )
+              .about-service-modal-title-wrap
+                .about-service-modal-icon
+                  i.fas(class=service.icon || 'fa-tools')
+                h3.about-service-modal-title(id=`serviceModalLabel${index}`)= service.title
+
+            //- Body con detalle
+            .modal-body.about-service-modal-body
+              if service.description
+                p.about-service-modal-text= service.description
+
+              if service.detailedDescription
+                p.about-service-modal-text= service.detailedDescription
+
+              if service.features && service.features.length
+                h6.about-service-modal-subtitle
+                  i.fas.fa-list-check.me-2
+                  | Características
+                ul.about-service-features
+                  each feat in service.features
+                    li
+                      i.fas.fa-check
+                      span= feat
+
+              if service.price
+                .about-service-modal-price
+                  i.fas.fa-tag.me-2
+                  = service.price
+
+            //- Footer con CTA
+            .modal-footer.about-service-modal-footer
+              button.btn.btn-outline-secondary.rounded-pill.px-4(
+                type="button"
+                data-bs-dismiss="modal"
+              )
+                | Cerrar
+              if setting && setting.social && setting.social.whatsapp
+                a.btn.btn-primary.rounded-pill.px-4(
+                  href=`https://wa.me/${setting.social.whatsapp}?text=${encodeURIComponent('Hola, me interesa el servicio: ' + service.title)}`
+                  target="_blank"
+                )
+                  i.fab.fa-whatsapp.me-2
+                  | Consultar
+
+  //- ============================================
+  //- MODALES DE PROYECTOS (fuera de las tarjetas)
+  //- ============================================
+  if projects && projects.length
+    each project, index in projects
+      if project.images && project.images.length
+        .modal.fade(
+          id=`projectModal${index}`
+          tabindex="-1"
+          aria-labelledby=`projectModalLabel${index}`
+          aria-hidden="true"
+        )
+          .modal-dialog.modal-lg.modal-dialog-centered
+            .modal-content.rounded-4.border-0
+              .modal-header.border-0
+                div
+                  h5.modal-title.fw-bold.mb-0(id=`projectModalLabel${index}`)= project.client
+                  small.text-muted
+                    i.fas.fa-map-marker-alt.me-1
+                    = project.address
+                button.btn-close(type="button" data-bs-dismiss="modal" aria-label="Cerrar")
+
+              .modal-body
+                //- Carrusel de fotos
+                .project-carousel.carousel.slide(
+                  id=`projectCarousel${index}`
+                  data-bs-ride="carousel"
+                )
+                  if project.images.length > 1
+                    .carousel-indicators
+                      each img, i in project.images
+                        button(
+                          type="button"
+                          data-bs-target=`#projectCarousel${index}`
+                          data-bs-slide-to=i
+                          class=(i === 0 ? 'active' : '')
+                        )
+                  .carousel-inner.rounded-3
+                    each img, i in project.images
+                      .carousel-item(class=(i === 0 ? 'active' : ''))
+                        img.about-project-modal-img(
+                          src=img
+                          alt=`${project.client} - ${i+1}`
+                        )
+                  if project.images.length > 1
+                    button.carousel-control-prev(
+                      type="button"
+                      data-bs-target=`#projectCarousel${index}`
+                      data-bs-slide="prev"
+                    )
+                      span.carousel-control-prev-icon
+                    button.carousel-control-next(
+                      type="button"
+                      data-bs-target=`#projectCarousel${index}`
+                      data-bs-slide="next"
+                    )
+                      span.carousel-control-next-icon
+
+                if project.description
+                  .mt-3
+                    h6.fw-bold Descripción
+                    p.text-muted.mb-0= project.description
+
+  //- ============================================
   //- ESTILOS
   //- ============================================
   style.
@@ -440,7 +454,7 @@ block content
       background: linear-gradient(135deg, #1e293b 0%, #334155 50%, #1e293b 100%);
     }
 
-    /* Overlay más suave: reducimos opacidad para que la imagen se vea mejor */
+    /* Overlay más suave */
     .about-hero-overlay {
       position: absolute;
       inset: 0;
@@ -1167,3 +1181,19 @@ block content
       .about-cta-card { padding: 2rem 1.5rem; }
       .about-cta-title { font-size: 1.4rem; }
     }
+
+  //- ============================================
+  //- SCRIPT: fix de foco para que el modal no se reabra
+  //- ============================================
+  script.
+    document.addEventListener('DOMContentLoaded', function () {
+      // Al cerrar cualquier modal, devolvemos el foco al body para evitar
+      // que en móvil se reabra por el foco residual en el botón trigger.
+      document.querySelectorAll('.modal').forEach(function (modalEl) {
+        modalEl.addEventListener('hidden.bs.modal', function () {
+          if (document.activeElement && document.activeElement.blur) {
+            document.activeElement.blur();
+          }
+        });
+      });
+    });
