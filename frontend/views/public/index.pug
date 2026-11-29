@@ -1161,9 +1161,45 @@ html(lang="es")
         border-radius: 50rem;
       }
 
+      .about-preview-value-chip {
+        display: inline-flex;
+        align-items: center;
+        background: rgba(255, 255, 255, 0.12);
+        border: 1px solid rgba(255, 255, 255, 0.2);
+        color: #fff;
+        padding: 0.35rem 0.8rem;
+        border-radius: 50rem;
+        font-size: 0.78rem;
+        font-weight: 600;
+        backdrop-filter: blur(6px);
+      }
+
+      .about-preview-caption {
+        position: absolute;
+        left: 1.5rem;
+        bottom: 1.25rem;
+        z-index: 3;
+        display: inline-flex;
+        align-items: center;
+        background: rgba(15, 23, 42, 0.7);
+        backdrop-filter: blur(8px);
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        color: #fff;
+        padding: 0.4rem 0.9rem;
+        border-radius: 50rem;
+        font-size: 0.8rem;
+        font-weight: 600;
+        max-width: 60%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+
       @media (max-width: 768px) {
         .about-preview-carousel { padding: 2rem 1.5rem; min-height: 380px; }
         .about-preview-bg-img { min-height: 380px; }
+        .about-preview-caption { left: 1rem; bottom: 1rem; font-size: 0.72rem; max-width: 70%; }
+        .about-preview-indicators { bottom: 1rem; right: 1rem; }
       }
 
       /* ================================================
@@ -2131,13 +2167,19 @@ html(lang="es")
                   .prod-carousel-progress-bar(id=`progress-${idx}`)
 
     //- ============================================
-    //- NUESTROS KITS (carrusel de productos de la categoría "Kits")
+    //- NUESTROS KITS (carrusel de la categoría "Kits")
     //- ============================================
-    - const kitBlock = (productsByCategory && productsByCategory.length)
-        ? productsByCategory.find(function (b) {
-            return b.category && /kit/i.test(b.category.name) && b.products && b.products.length;
-          })
-        : null
+    -
+      var kitBlock = null;
+      if (productsByCategory && productsByCategory.length) {
+        for (var kb = 0; kb < productsByCategory.length; kb++) {
+          var b = productsByCategory[kb];
+          if (b.category && /kit/i.test(b.category.name) && b.products && b.products.length) {
+            kitBlock = b;
+            break;
+          }
+        }
+      }
     - const kitCategory = kitBlock ? kitBlock.category : null
     - const kitProducts = kitBlock ? kitBlock.products : []
 
@@ -2259,35 +2301,86 @@ html(lang="es")
               p.text-muted.mb-0 Te ayudamos a elegir la mejor solución de seguridad para tus necesidades.
 
     //- ============================================
-    //- NOSOTROS PREVIEW (carrusel de fondo con imágenes)
+    //- NOSOTROS PREVIEW (carrusel con data real de About / Services / Projects)
     //- ============================================
-    - const aboutSlides = (productsByCategory && productsByCategory.length)
-        ? productsByCategory
-            .map(function (b) { return (b.products && b.products[0]) ? { img: b.products[0].image, cat: b.category.name, product: b.products[0].name } : null; })
-            .filter(Boolean)
-        : ((latestProducts && latestProducts.length)
-            ? latestProducts.slice(0, 6).map(function (p) { return { img: p.image, cat: (p.category && p.category.name) || 'Seguridad', product: p.name }; }).filter(function (s) { return s.img; })
-            : [])
+    -
+      //- Construir slides a partir de la data real
+      var aboutHeroBg = (about && about.companyInfo && about.companyInfo.hero && about.companyInfo.hero.background) ? about.companyInfo.hero.background : null;
+      var aboutSlides = [];
 
-    - const aboutFallbackImgs = [
-        'https://images.unsplash.com/photo-1558002038-1055907df827?w=1600&q=80',
-        'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=1600&q=80',
-        'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=1600&q=80',
-        'https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=1600&q=80'
-      ]
-    - const aboutSlidesFinal = aboutSlides.length ? aboutSlides : aboutFallbackImgs.map(function (img, i) { return { img: img, cat: 'Seguridad', product: 'Proyecto ' + (i + 1) }; })
+      if (aboutHeroBg) {
+        aboutSlides.push({
+          img: aboutHeroBg,
+          client: 'Nuestra empresa',
+          project: (about.companyInfo.hero.title || 'Sobre nosotros'),
+          city: '',
+          type: 'Presentación'
+        });
+      }
+
+      if (projects && projects.length) {
+        projects.forEach(function (p) {
+          var img = (p.images && p.images.length) ? p.images[0] : null;
+          if (img) {
+            aboutSlides.push({
+              img: img,
+              client: p.client || 'Cliente',
+              project: p.serviceType || p.description || 'Proyecto realizado',
+              city: p.city || p.address || '',
+              type: p.serviceType || 'Proyecto'
+            });
+          }
+        });
+      }
+
+      if (services && services.length) {
+        services.forEach(function (s) {
+          if (s.image) {
+            aboutSlides.push({
+              img: s.image,
+              client: 'Servicio',
+              project: s.title || 'Servicio',
+              city: '',
+              type: 'Servicio'
+            });
+          }
+        });
+      }
+
+      // Fallback si no hay about/services/projects
+      if (!aboutSlides.length) {
+        var fallbackImgs = [
+          'https://images.unsplash.com/photo-1558002038-1055907df827?w=1600&q=80',
+          'https://images.unsplash.com/photo-1563013544-824ae1b704d3?w=1600&q=80',
+          'https://images.unsplash.com/photo-1557597774-9d273605dfa9?w=1600&q=80',
+          'https://images.unsplash.com/photo-1614064641938-3bbee52942c7?w=1600&q=80'
+        ];
+        fallbackImgs.forEach(function (img, i) {
+          aboutSlides.push({ img: img, client: 'Seguridad', project: 'Proyecto ' + (i + 1), city: '', type: 'Proyecto' });
+        });
+      }
+
+      // Limitar a 8 slides
+      aboutSlides = aboutSlides.slice(0, 8);
+
+      // Datos de About para textos y stats (con fallback)
+      var aboutDescription = (about && about.companyInfo && about.companyInfo.description) ? about.companyInfo.description : 'Somos especialistas en soluciones integrales de seguridad electrónica. Combinamos tecnología de punta, técnicos certificados y un servicio personalizado para proteger lo que más te importa.';
+      var aboutYears       = (about && about.companyInfo && about.companyInfo.yearsExperience) ? about.companyInfo.yearsExperience : 5;
+      var aboutClients     = (about && about.companyInfo && about.companyInfo.clientsCount) ? about.companyInfo.clientsCount : 500;
+      var aboutProjects    = (about && about.companyInfo && about.companyInfo.projectsCount) ? about.companyInfo.projectsCount : 800;
+      var aboutValues      = (about && about.companyInfo && about.companyInfo.values) ? about.companyInfo.values : [];
 
     section#nosotros.mb-5
       .container
         .about-preview.about-preview-carousel.position-relative.overflow-hidden
-          //- Carrusel de fondo
+          //- Carrusel de fondo con imágenes reales
           .about-preview-bg.carousel.slide(
             id="aboutPreviewCarousel"
             data-bs-ride="carousel"
-            data-bs-interval="5000"
+            data-bs-interval="5500"
           )
             .carousel-inner.h-100
-              each slide, i in aboutSlidesFinal
+              each slide, i in aboutSlides
                 .carousel-item.h-100(class=(i === 0 ? 'active' : ''))
                   .about-preview-bg-img(
                     style=`background-image: url('${slide.img}');`
@@ -2305,9 +2398,17 @@ html(lang="es")
               h2.fw-bold.mb-3(style="font-size: 2rem; letter-spacing: -0.5px;")
                 | Más que una empresa, tu aliado en seguridad
               p.mb-4(style="opacity: 0.9; line-height: 1.7;")
-                | Somos especialistas en soluciones integrales de seguridad electrónica.
-                | Combinamos tecnología de punta, técnicos certificados y un servicio
-                | personalizado para proteger lo que más te importa.
+                = aboutDescription
+
+              //- Mini chips con los valores (si existen)
+              if aboutValues && aboutValues.length
+                .d-flex.flex-wrap.gap-2.mb-4
+                  each v in aboutValues
+                    span.about-preview-value-chip
+                      if v.icon
+                        i.fas.me-1(class=v.icon)
+                      = v.title
+
               .d-flex.flex-wrap.gap-3
                 a.btn.btn-light.rounded-pill.px-4(href="/about")
                   i.fas.fa-info-circle.me-2
@@ -2324,29 +2425,37 @@ html(lang="es")
             .col-lg-5
               .about-preview-stats
                 .about-preview-stat
-                  .about-preview-stat-number 5+
+                  .about-preview-stat-number= aboutYears + '+'
                   .about-preview-stat-label Años de experiencia
                 .about-preview-stat
-                  .about-preview-stat-number 500+
-                  .about-preview-stat-label Clientes
+                  .about-preview-stat-number= aboutClients + '+'
+                  .about-preview-stat-label Clientes satisfechos
                 .about-preview-stat
-                  .about-preview-stat-number 800+
-                  .about-preview-stat-label Proyectos
+                  .about-preview-stat-number= aboutProjects + '+'
+                  .about-preview-stat-label Proyectos realizados
                 .about-preview-stat
                   .about-preview-stat-number 24/7
-                  .about-preview-stat-label Soporte
+                  .about-preview-stat-label Soporte técnico
 
-          //- Indicadores (puntos) encima, abajo a la derecha
-          if aboutSlidesFinal.length > 1
+          //- Indicadores (puntos) con tooltip del cliente/proyecto
+          if aboutSlides.length > 1
             .about-preview-indicators
-              each slide, i in aboutSlidesFinal
+              each slide, i in aboutSlides
                 button.about-preview-dot(
                   type="button"
                   data-bs-target="#aboutPreviewCarousel"
                   data-bs-slide-to=i
                   class=(i === 0 ? 'active' : '')
-                  aria-label=`Imagen ${i + 1}`
+                  title=(slide.client + (slide.city ? ' · ' + slide.city : ''))
+                  aria-label=`Imagen ${i + 1}: ${slide.client}`
                 )
+
+          //- Pie con el cliente/proyecto del slide activo
+          if aboutSlides.length
+            .about-preview-caption
+              i.fas.fa-briefcase.me-2
+              span#aboutCaptionText
+                = aboutSlides[0].client + (aboutSlides[0].city ? ' · ' + aboutSlides[0].city : '')
 
     //- ============================================
     //- TESTIMONIOS
@@ -3434,4 +3543,27 @@ html(lang="es")
         window.addEventListener('resize', updateButtons);
         updateButtons();
         updateProgress();
+      })();
+
+      /* ============================================================
+         SOBRE NOSOTROS — actualizar caption al cambiar de slide
+         ============================================================ */
+      (function initAboutCaption() {
+        const carousel = document.getElementById('aboutPreviewCarousel');
+        const caption = document.getElementById('aboutCaptionText');
+        if (!carousel || !caption) return;
+
+        const dots = document.querySelectorAll('.about-preview-dot');
+        const captions = [];
+        dots.forEach(function (d) {
+          captions.push(d.getAttribute('title') || '');
+        });
+
+        function updateCaption(index) {
+          if (captions[index]) caption.textContent = captions[index];
+        }
+
+        carousel.addEventListener('slid.bs.carousel', function (e) {
+          updateCaption(e.to);
+        });
       })();

@@ -34,6 +34,7 @@ const Project = require('./models/Project');
 const Supplier = require('./models/Supplier');
 const Setting = require('./models/Setting');
 const PublicOrder = require('./models/PublicOrder');
+const About = require('./models/About');
 
 // ============================================================
 // RUTAS
@@ -101,40 +102,104 @@ app.use(async (req, res, next) => {
 app.use('/', routes);
 
 // ============================================================
+// HELPER: construir data de landing (reutilizable)
+// ============================================================
+async function buildLandingData() {
+  const categories = await Category.find({ parent: null, isActive: true }).sort({ name: 1 });
+  const categoriesWithSubs = await Promise.all(categories.map(async (cat) => {
+    const subs = await Category.find({ parent: cat._id, isActive: true }).sort({ name: 1 });
+    return { ...cat.toObject(), subcategories: subs };
+  }));
+
+  const latestProducts = await Product.find({ isActive: true })
+    .populate('category', 'name')
+    .populate('subcategory', 'name')
+    .sort({ createdAt: -1 })
+    .limit(8);
+
+  const brands = await Brand.find({ isActive: true })
+    .select('name logo')
+    .sort({ name: 1 })
+    .limit(20)
+    .lean();
+
+  // DATA DE "SOBRE NOSOTROS" — todo viene del modelo About
+  const about = await About.getGlobal();
+  const aboutLean = about.toObject();
+
+  const aboutServices = (aboutLean.services || [])
+    .filter(s => s.isActive !== false)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const aboutProjects = (aboutLean.projects || [])
+    .filter(p => p.isActive !== false)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  // DATA DE "PRODUCTOS POR CATEGORÍA" y "NUESTROS KITS"
+  const mainCategories = categories.slice(0, 6);
+  const productsByCategory = await Promise.all(mainCategories.map(async (cat) => {
+    const prods = await Product.find({ category: cat._id, isActive: true })
+      .populate('category', 'name')
+      .populate('subcategory', 'name')
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .lean();
+    return { category: cat.toObject(), products: prods };
+  }));
+
+  // Aseguramos que la categoría "Kits" esté incluida aunque no esté en las 6 primeras
+  const kitCategory = categoriesWithSubs.find(c => /kit/i.test(c.name || ''));
+  const alreadyIncluded = productsByCategory.some(b => String(b.category._id) === String(kitCategory?._id));
+  if (kitCategory && !alreadyIncluded) {
+    const kitProds = await Product.find({ category: kitCategory._id, isActive: true })
+      .populate('category', 'name')
+      .populate('subcategory', 'name')
+      .sort({ createdAt: -1 })
+      .limit(8)
+      .lean();
+    if (kitProds.length) {
+      productsByCategory.push({ category: kitCategory, products: kitProds });
+    }
+  }
+
+  const setting = await Setting.getGlobal();
+
+  return {
+    setting,
+    categories: categoriesWithSubs,
+    latestProducts,
+    brands,
+    about: aboutLean,
+    aboutServices,
+    aboutProjects,
+    productsByCategory
+  };
+}
+
+// ============================================================
 // RUTA RAÍZ
 // ============================================================
 app.get('/', async (req, res) => {
   // ============ USUARIO NO LOGUEADO → LANDING ============
   if (!req.session.user) {
     try {
-      const categories = await Category.find({ parent: null, isActive: true }).sort({ name: 1 });
-      const categoriesWithSubs = await Promise.all(categories.map(async (cat) => {
-        const subs = await Category.find({ parent: cat._id, isActive: true }).sort({ name: 1 });
-        return { ...cat.toObject(), subcategories: subs };
-      }));
+      const data = await buildLandingData();
 
-      const latestProducts = await Product.find({ isActive: true })
-        .populate('category', 'name')
-        .populate('subcategory', 'name')
-        .sort({ createdAt: -1 })
-        .limit(8);
-
-      const brands = await Brand.find({ isActive: true })
-        .select('name logo')
-        .sort({ name: 1 })
-        .limit(20)
-        .lean();
-
-      console.log('🏷️ Marcas para landing:', brands.length);
-
-      const setting = await Setting.getGlobal();
+      console.log('🏷️ Marcas para landing:', data.brands.length);
+      console.log('🧩 Kits encontrados:', data.productsByCategory.find(b => /kit/i.test(b.category.name || ''))?.products?.length || 0);
+      console.log('🛠️ Servicios About:', data.aboutServices.length);
+      console.log('🏗️ Proyectos About:', data.aboutProjects.length);
 
       return res.render('public/index', {
-        title: (setting?.siteName || 'JP Security') + ' - ' + (setting?.siteTagline || 'Soluciones en Seguridad'),
-        setting,
-        categories: categoriesWithSubs,
-        latestProducts,
-        brands,
+        title: (data.setting?.siteName || 'JP Security') + ' - ' + (data.setting?.siteTagline || 'Soluciones en Seguridad'),
+        setting: data.setting,
+        categories: data.categories,
+        latestProducts: data.latestProducts,
+        brands: data.brands,
+        about: data.about,
+        aboutServices: data.aboutServices,
+        aboutProjects: data.aboutProjects,
+        productsByCategory: data.productsByCategory,
         user: null
       });
     } catch (error) {
@@ -145,6 +210,10 @@ app.get('/', async (req, res) => {
         categories: [],
         latestProducts: [],
         brands: [],
+        about: null,
+        aboutServices: [],
+        aboutProjects: [],
+        productsByCategory: [],
         user: null
       });
     }
@@ -264,7 +333,6 @@ app.get('/', async (req, res) => {
 
   } catch (error) {
     console.error('❌ Error al cargar el dashboard:', error);
-    // En caso de error, redirige a landing para no romper
     req.flash('error', 'Error al cargar el dashboard');
     return res.redirect('/landing');
   }
@@ -275,34 +343,23 @@ app.get('/', async (req, res) => {
 // ============================================================
 app.get('/landing', async (req, res) => {
   try {
-    const categories = await Category.find({ parent: null, isActive: true }).sort({ name: 1 });
-    const categoriesWithSubs = await Promise.all(categories.map(async (cat) => {
-      const subs = await Category.find({ parent: cat._id, isActive: true }).sort({ name: 1 });
-      return { ...cat.toObject(), subcategories: subs };
-    }));
+    const data = await buildLandingData();
 
-    const latestProducts = await Product.find({ isActive: true })
-      .populate('category', 'name')
-      .populate('subcategory', 'name')
-      .sort({ createdAt: -1 })
-      .limit(8);
-
-    const brands = await Brand.find({ isActive: true })
-      .select('name logo')
-      .sort({ name: 1 })
-      .limit(20)
-      .lean();
-
-    console.log('🏷️ Marcas para /landing:', brands.length);
-
-    const setting = await Setting.getGlobal();
+    console.log('🏷️ Marcas para /landing:', data.brands.length);
+    console.log('🧩 Kits encontrados:', data.productsByCategory.find(b => /kit/i.test(b.category.name || ''))?.products?.length || 0);
+    console.log('🛠️ Servicios About:', data.aboutServices.length);
+    console.log('🏗️ Proyectos About:', data.aboutProjects.length);
 
     res.render('public/index', {
-      title: (setting?.siteName || 'JP Security') + ' - ' + (setting?.siteTagline || 'Soluciones en Seguridad'),
-      setting,
-      categories: categoriesWithSubs,
-      latestProducts,
-      brands,
+      title: (data.setting?.siteName || 'JP Security') + ' - ' + (data.setting?.siteTagline || 'Soluciones en Seguridad'),
+      setting: data.setting,
+      categories: data.categories,
+      latestProducts: data.latestProducts,
+      brands: data.brands,
+      about: data.about,
+      aboutServices: data.aboutServices,
+      aboutProjects: data.aboutProjects,
+      productsByCategory: data.productsByCategory,
       user: req.session.user || null
     });
   } catch (error) {
@@ -313,6 +370,10 @@ app.get('/landing', async (req, res) => {
       categories: [],
       latestProducts: [],
       brands: [],
+      about: null,
+      aboutServices: [],
+      aboutProjects: [],
+      productsByCategory: [],
       user: req.session.user || null
     });
   }
