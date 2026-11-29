@@ -1678,7 +1678,7 @@ html(lang="es")
         a.navbar-brand.d-flex.align-items-center(href="/")
           if setting && setting.logo
             img.me-2(src=setting.logo alt=brandName)
-            span.d-none.d-sm-inline= brandName
+            span= brandName
           else
             i.fas.text-primary.me-2.fa-lg(class=(setting && setting.icon ? setting.icon : 'fa-shield-halved'))
             span= brandName
