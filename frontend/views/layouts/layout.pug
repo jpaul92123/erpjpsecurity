@@ -133,13 +133,21 @@ html(lang="es")
         align-items: center;
         gap: 0.5rem;
         color: #fff !important;
+        min-width: 0; /* permite truncado correcto en flex */
       }
-      .navbar-admin .navbar-brand img { max-height: 42px; width: auto; }
+      .navbar-admin .navbar-brand img {
+        max-height: 42px;
+        width: auto;
+        flex-shrink: 0;
+      }
       .navbar-admin .brand-name {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         max-width: 200px;
+        min-width: 60px;
+        display: inline-block;
+        vertical-align: middle;
       }
 
       /* Botón hamburguesa */
@@ -278,9 +286,15 @@ html(lang="es")
         font-weight: 700;
         font-size: 1.05rem;
         text-decoration: none;
+        min-width: 0;
       }
       .drawer-brand:hover { color: #fff; }
-      .drawer-brand img { max-height: 34px; }
+      .drawer-brand img { max-height: 34px; flex-shrink: 0; }
+      .drawer-brand span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
 
       .drawer-close {
         width: 36px; height: 36px;
@@ -292,6 +306,7 @@ html(lang="es")
         align-items: center;
         justify-content: center;
         transition: all 0.2s;
+        flex-shrink: 0;
       }
       .drawer-close:hover { background: #dc3545; }
 
@@ -488,7 +503,7 @@ html(lang="es")
          RESPONSIVE
          ================================================ */
       @media (max-width: 991px) {
-        .navbar-admin .brand-name { max-width: 140px; }
+        .navbar-admin .brand-name { max-width: 160px; }
       }
       @media (max-width: 576px) {
         :root {
@@ -498,10 +513,18 @@ html(lang="es")
         .footer-main { padding: 2rem 0 1rem; }
         .footer-main h6 { margin-bottom: 0.75rem; margin-top: 0.5rem; }
         .btn-nav-ghost .btn-label { display: none; }
-        .navbar-admin .brand-name { max-width: 120px; }
+        .navbar-admin .brand-name { max-width: 130px; }
+      }
+      @media (max-width: 380px) {
+        .navbar-admin .brand-name { max-width: 90px; }
       }
 
   body
+
+    //- ============================================
+    //- VARIABLE siteName (dinámica desde BD)
+    //- ============================================
+    - const siteName = (setting && setting.siteName) ? setting.siteName : 'JP Security'
 
     //- ============================================
     //- NAVBAR ADMIN
@@ -519,10 +542,10 @@ html(lang="es")
 
         a.navbar-brand.ms-2(href="/")
           if setting && setting.logo
-            img(src=setting.logo alt=(setting.siteName || 'Logo'))
+            img(src=setting.logo alt=siteName)
           else
             i.fas.fa-shield-alt.me-2
-          span.brand-name.d-none.d-sm-inline= setting && setting.siteName ? setting.siteName : 'JP Security'
+          span.brand-name(title=siteName)= siteName
 
         .navbar-actions
 
@@ -616,10 +639,10 @@ html(lang="es")
       .drawer-header
         a.drawer-brand(href="/")
           if setting && setting.logo
-            img(src=setting.logo alt=(setting.siteName || 'Logo'))
+            img(src=setting.logo alt=siteName)
           else
             i.fas.fa-shield-alt
-          span= setting && setting.siteName ? setting.siteName : 'JP Security'
+          span(title=siteName)= siteName
 
         button.drawer-close#drawerClose(type="button" aria-label="Cerrar menú")
           i.fas.fa-times
@@ -826,7 +849,7 @@ html(lang="es")
                 i.fas(class=setting.icon).me-2
               else
                 i.fas.fa-shield-alt.me-2
-              = setting && setting.siteName ? setting.siteName : 'JP Security'
+              = siteName
             p.small.mb-3= setting && setting.siteTagline ? setting.siteTagline : 'Soluciones integrales en seguridad electrónica.'
             .d-flex.gap-2
               if setting && setting.social && setting.social.facebook
@@ -884,7 +907,7 @@ html(lang="es")
         .footer-bottom
           .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2
             small
-              | © #{new Date().getFullYear()} #{setting && setting.siteName ? setting.siteName : 'JP Security'}
+              | © #{new Date().getFullYear()} #{siteName}
               if setting && setting.company && setting.company.legalName
                 |  - #{setting.company.legalName}
             if setting && setting.company && setting.company.ruc
