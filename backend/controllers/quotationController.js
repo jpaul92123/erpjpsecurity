@@ -4,6 +4,57 @@ const Product = require('../models/Product');
 const Sale = require('../models/Sale');
 
 // ============================================================
+// HELPER: obtener/crear cliente anónimo
+// ============================================================
+async function getOrCreateAnonymousClient(userId) {
+  return Client.findOneAndUpdate(
+    { ruc: '00000000000' },
+    {
+      businessName: 'Cliente Anónimo',
+      ruc: '00000000000',
+      email: 'anonimo@jpsecurity.com',
+      phone: '000000000',
+      type: 'Natural',
+      createdBy: userId,
+      isActive: true
+    },
+    { upsert: true, new: true, setDefaultsOnInsert: true }
+  );
+}
+
+// ============================================================
+// HELPER: parsear items del body
+// ============================================================
+function parseItems(items) {
+  if (!items || !Array.isArray(items) || items.length === 0) return [];
+
+  return items.map(item => {
+    const quantity = parseFloat(item.quantity) || 0;
+    const unitPrice = parseFloat(item.unitPrice) || 0;
+    return {
+      product: item.product || null,
+      description: (item.description || '').trim() || 'Producto sin descripción',
+      quantity,
+      unitPrice,
+      total: quantity * unitPrice,
+      image: item.image || '/img/product-default.png'
+    };
+  });
+}
+
+// ============================================================
+// HELPER: calcular totales
+// ============================================================
+function calcTotals(parsedItems, includeIgv, discount) {
+  const subtotal = parsedItems.reduce((acc, item) => acc + item.total, 0);
+  const includeIgvBool = (includeIgv === 'on' || includeIgv === true || includeIgv === 'true');
+  const igv = includeIgvBool ? 0 : subtotal * 0.18;
+  const discountValue = parseFloat(discount) || 0;
+  const total = subtotal + igv - discountValue;
+  return { subtotal, igv, discountValue, total, includeIgvBool };
+}
+
+// ============================================================
 // LISTADO
 // ============================================================
 exports.index = async (req, res) => {
@@ -61,67 +112,62 @@ exports.store = async (req, res) => {
       includeIgv
     } = req.body;
 
-    // 🔑 Tomar el ID del usuario logueado correctamente
     const userId = req.session.user._id || req.session.user.id;
 
-    let clientId = client;
+    // ---- Validar items ----
+    const parsedItems = parseItems(items);
+    if (parsedItems.length === 0) {
+      req.flash('error', 'Debe agregar al menos un producto a la cotización');
+      return res.redirect('/quotations/create');
+    }
 
-    // Cliente anónimo
+    // ---- Cliente (anónimo si no se eligió) ----
+    let clientId = client;
     if (!clientId || clientId === '') {
-      const anonymous = await Client.findOneAndUpdate(
-        { ruc: '00000000000' },
-        {
-          businessName: 'Cliente Anónimo',
-          ruc: '00000000000',
-          email: 'anonimo@jpsecurity.com',
-          phone: '000000000',
-          type: 'Natural',
-          createdBy: userId, // <-- Corregido
-          isActive: true
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      );
+      const anonymous = await getOrCreateAnonymousClient(userId);
       clientId = anonymous._id;
     }
 
-    // Procesar items
-    let parsedItems = [];
-    if (items && items.length) {
-      parsedItems = items.map(item => ({
-        product: item.product || null,
-        description: item.description,
-        quantity: parseFloat(item.quantity),
-        unitPrice: parseFloat(item.unitPrice),
-        total: parseFloat(item.quantity) * parseFloat(item.unitPrice),
-        image: item.image || '/img/product-default.png'
-      }));
+    // ---- Fecha válida hasta (opcional, por defecto +15 días) ----
+    let validUntilDate;
+    if (validUntil && validUntil.trim() !== '') {
+      validUntilDate = new Date(validUntil);
+      if (isNaN(validUntilDate.getTime())) {
+        // Si la fecha es inválida, usar +15 días
+        validUntilDate = new Date();
+        validUntilDate.setDate(validUntilDate.getDate() + 15);
+      }
+    } else {
+      validUntilDate = new Date();
+      validUntilDate.setDate(validUntilDate.getDate() + 15);
     }
 
-    const subtotal = parsedItems.reduce((acc, item) => acc + item.total, 0);
-    const includeIgvBool = (includeIgv === 'on');
-    const igv = includeIgvBool ? 0 : subtotal * 0.18;
-    const discountValue = parseFloat(discount) || 0;
-    const total = subtotal + igv - discountValue;
+    // ---- Totales ----
+    const { subtotal, igv, discountValue, total, includeIgvBool } =
+      calcTotals(parsedItems, includeIgv, discount);
 
+    // ---- Crear cotización ----
     const quotation = new Quotation({
       client: clientId,
-      validUntil: new Date(validUntil),
+      validUntil: validUntilDate,
       items: parsedItems,
       subtotal,
       igv,
       discount: discountValue,
       total,
       includeIgv: includeIgvBool,
-      rucDni: rucDni || '',
-      celular: celular || '',
+      // Campos OPCIONALES: si no vienen, quedan vacíos/0 por defecto
+      rucDni: (rucDni || '').trim(),
+      celular: (celular || '').trim(),
       modalidadPago: modalidadPago || 'Contado',
       garantiaMeses: parseInt(garantiaMeses) || 0,
-      notas: notas || '',
-      createdBy: userId // <-- Corregido
+      notas: (notas || '').trim(),
+      createdBy: userId
     });
 
     await quotation.save();
-    req.flash('success', 'Cotización creada correctamente');
+
+    req.flash('success', `✅ Cotización ${quotation.number || quotation._id} creada correctamente`);
     res.redirect('/quotations');
   } catch (error) {
     console.error('Error al crear cotización:', error);
@@ -206,66 +252,61 @@ exports.update = async (req, res) => {
       includeIgv
     } = req.body;
 
-    const userId = req.session.user._id || req.session.user.id; // <-- Corregido
+    const userId = req.session.user._id || req.session.user.id;
 
+    // ---- Validar items ----
+    const parsedItems = parseItems(items);
+    if (parsedItems.length === 0) {
+      req.flash('error', 'Debe agregar al menos un producto a la cotización');
+      return res.redirect(`/quotations/${req.params.id}/edit`);
+    }
+
+    // ---- Cliente ----
     let clientId = client;
-
     if (!clientId || clientId === '') {
-      const anonymous = await Client.findOneAndUpdate(
-        { ruc: '00000000000' },
-        {
-          businessName: 'Cliente Anónimo',
-          ruc: '00000000000',
-          email: 'anonimo@jpsecurity.com',
-          phone: '000000000',
-          type: 'Natural',
-          createdBy: userId,
-          isActive: true
-        },
-        { upsert: true, new: true, setDefaultsOnInsert: true }
-      );
+      const anonymous = await getOrCreateAnonymousClient(userId);
       clientId = anonymous._id;
     }
 
-    let parsedItems = [];
-    if (items && items.length) {
-      parsedItems = items.map(item => ({
-        product: item.product || null,
-        description: item.description,
-        quantity: parseFloat(item.quantity),
-        unitPrice: parseFloat(item.unitPrice),
-        total: parseFloat(item.quantity) * parseFloat(item.unitPrice),
-        image: item.image || '/img/product-default.png'
-      }));
+    // ---- Fecha válida hasta ----
+    let validUntilDate;
+    if (validUntil && validUntil.trim() !== '') {
+      validUntilDate = new Date(validUntil);
+      if (isNaN(validUntilDate.getTime())) {
+        validUntilDate = new Date();
+        validUntilDate.setDate(validUntilDate.getDate() + 15);
+      }
+    } else {
+      validUntilDate = new Date();
+      validUntilDate.setDate(validUntilDate.getDate() + 15);
     }
 
-    const subtotal = parsedItems.reduce((acc, item) => acc + item.total, 0);
-    const includeIgvBool = (includeIgv === 'on');
-    const igv = includeIgvBool ? 0 : subtotal * 0.18;
-    const discountValue = parseFloat(discount) || 0;
-    const total = subtotal + igv - discountValue;
+    // ---- Totales ----
+    const { subtotal, igv, discountValue, total, includeIgvBool } =
+      calcTotals(parsedItems, includeIgv, discount);
 
+    // ---- Actualizar ----
     await Quotation.findByIdAndUpdate(req.params.id, {
       client: clientId,
-      validUntil: new Date(validUntil),
+      validUntil: validUntilDate,
       items: parsedItems,
       subtotal,
       igv,
       discount: discountValue,
       total,
       includeIgv: includeIgvBool,
-      rucDni: rucDni || '',
-      celular: celular || '',
+      rucDni: (rucDni || '').trim(),
+      celular: (celular || '').trim(),
       modalidadPago: modalidadPago || 'Contado',
       garantiaMeses: parseInt(garantiaMeses) || 0,
-      notas: notas || ''
+      notas: (notas || '').trim()
     });
 
-    req.flash('success', 'Cotización actualizada');
-    res.redirect('/quotations');
+    req.flash('success', '✅ Cotización actualizada');
+    res.redirect(`/quotations/${req.params.id}`);
   } catch (error) {
     console.error('Error al actualizar:', error);
-    req.flash('error', 'Error al actualizar cotización');
+    req.flash('error', 'Error al actualizar cotización: ' + error.message);
     res.redirect(`/quotations/${req.params.id}/edit`);
   }
 };
@@ -276,7 +317,7 @@ exports.update = async (req, res) => {
 exports.destroy = async (req, res) => {
   try {
     await Quotation.findByIdAndDelete(req.params.id);
-    req.flash('success', 'Cotización eliminada');
+    req.flash('success', '🗑️ Cotización eliminada');
     res.redirect('/quotations');
   } catch (error) {
     console.error('Error destroy Quotation:', error);
@@ -327,17 +368,23 @@ exports.searchProducts = async (req, res) => {
 exports.createClient = async (req, res) => {
   try {
     const { businessName, ruc, email, phone, type } = req.body;
-    const userId = req.session.user._id || req.session.user.id; // <-- Corregido
+    const userId = req.session.user._id || req.session.user.id;
+
+    if (!businessName || !businessName.trim()) {
+      return res.status(400).json({ success: false, error: 'El nombre es obligatorio' });
+    }
 
     const client = new Client({
-      businessName,
-      ruc: ruc || '',
-      email: email || '',
-      phone: phone || '',
+      businessName: businessName.trim(),
+      ruc: (ruc || '').trim(),
+      email: (email || '').trim(),
+      phone: (phone || '').trim(),
       type: type || 'Natural',
-      createdBy: userId
+      createdBy: userId,
+      isActive: true
     });
     await client.save();
+
     res.json({ success: true, client });
   } catch (error) {
     console.error('Error createClient API:', error);
@@ -351,18 +398,23 @@ exports.createClient = async (req, res) => {
 exports.createProduct = async (req, res) => {
   try {
     const { name, model, customerPrice, category } = req.body;
-    const userId = req.session.user._id || req.session.user.id; // <-- Corregido
+    const userId = req.session.user._id || req.session.user.id;
+
+    if (!name || !name.trim()) {
+      return res.status(400).json({ success: false, error: 'El nombre es obligatorio' });
+    }
 
     const product = new Product({
-      name,
-      model: model || '',
-      customerPrice: parseFloat(customerPrice),
+      name: name.trim(),
+      model: (model || '').trim(),
+      customerPrice: parseFloat(customerPrice) || 0,
       supplierPrice: 0,
       category: category || null,
       isActive: true,
       createdBy: userId
     });
     await product.save();
+
     res.json({ success: true, product });
   } catch (error) {
     console.error('Error createProduct API:', error);
@@ -400,7 +452,7 @@ exports.createSaleFromQuotation = async (req, res) => {
       type
     } = req.body;
 
-    const userId = req.session.user._id || req.session.user.id; // <-- Corregido
+    const userId = req.session.user._id || req.session.user.id;
 
     console.log('\n🛒 ═══════════════════════════════════════');
     console.log('   INICIANDO CREACIÓN DE VENTA');
@@ -484,20 +536,7 @@ exports.createSaleFromQuotation = async (req, res) => {
         client = quotation.client._id || quotation.client;
         console.log('✅ Cliente de la cotización:', client);
       } else {
-        // Cliente anónimo como último recurso
-        const anonymous = await Client.findOneAndUpdate(
-          { ruc: '00000000000' },
-          {
-            businessName: 'Cliente Anónimo',
-            ruc: '00000000000',
-            email: 'anonimo@jpsecurity.com',
-            phone: '000000000',
-            type: 'Natural',
-            createdBy: userId,
-            isActive: true
-          },
-          { upsert: true, new: true, setDefaultsOnInsert: true }
-        );
+        const anonymous = await getOrCreateAnonymousClient(userId);
         client = anonymous._id;
         console.log('✅ Cliente anónimo:', client);
       }

@@ -83,16 +83,21 @@ html(lang="es")
         align-items: center;
         gap: 0.5rem;
         color: #fff !important;
+        min-width: 0; /* permite truncado correcto en flex */
       }
       .navbar-public .navbar-brand img {
         max-height: 42px;
         width: auto;
+        flex-shrink: 0;
       }
       .navbar-public .brand-name {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
         max-width: 200px;
+        min-width: 60px;
+        display: inline-block;
+        vertical-align: middle;
       }
 
       /* Botón hamburguesa */
@@ -219,9 +224,15 @@ html(lang="es")
         font-weight: 700;
         font-size: 1.05rem;
         text-decoration: none;
+        min-width: 0;
       }
       .drawer-brand:hover { color: #fff; }
-      .drawer-brand img { max-height: 34px; }
+      .drawer-brand img { max-height: 34px; flex-shrink: 0; }
+      .drawer-brand span {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
 
       .drawer-close {
         width: 36px; height: 36px;
@@ -233,6 +244,7 @@ html(lang="es")
         align-items: center;
         justify-content: center;
         transition: all 0.2s;
+        flex-shrink: 0;
       }
       .drawer-close:hover { background: #dc3545; }
 
@@ -653,7 +665,7 @@ html(lang="es")
          RESPONSIVE
          ================================================ */
       @media (max-width: 991px) {
-        .navbar-public .brand-name { max-width: 140px; }
+        .navbar-public .brand-name { max-width: 160px; }
       }
       @media (max-width: 576px) {
         :root {
@@ -674,7 +686,10 @@ html(lang="es")
         }
         .toast-jp { min-width: auto; width: 100%; }
         .btn-nav-ghost .btn-label { display: none; }
-        .navbar-public .brand-name { max-width: 120px; }
+        .navbar-public .brand-name { max-width: 130px; }
+      }
+      @media (max-width: 380px) {
+        .navbar-public .brand-name { max-width: 90px; }
       }
 
   body
@@ -682,6 +697,7 @@ html(lang="es")
     //- ============================================
     //- NAVBAR PÚBLICO (limpio)
     //- ============================================
+    - const siteName = (setting && setting.siteName) ? setting.siteName : 'JP Security'
     nav.navbar.navbar-dark.navbar-public.fixed-top
       .container-fluid.px-2.px-md-3
 
@@ -694,13 +710,13 @@ html(lang="es")
         )
           i.fas.fa-bars
 
-        //- Logo
+        //- Logo + Nombre (visible SIEMPRE, dinámico desde BD)
         a.navbar-brand.ms-2(href="/")
           if setting && setting.logo
-            img(src=setting.logo alt=(setting.siteName || 'Logo'))
+            img(src=setting.logo alt=siteName)
           else
             i.fas.fa-shield-alt.me-2
-          span.brand-name.d-none.d-sm-inline= setting && setting.siteName ? setting.siteName : 'JP Security'
+          span.brand-name(title=siteName)= siteName
 
         //- Acciones
         .navbar-actions
@@ -732,10 +748,10 @@ html(lang="es")
       .drawer-header
         a.drawer-brand(href="/")
           if setting && setting.logo
-            img(src=setting.logo alt=(setting.siteName || 'Logo'))
+            img(src=setting.logo alt=siteName)
           else
             i.fas.fa-shield-alt
-          span= setting && setting.siteName ? setting.siteName : 'JP Security'
+          span(title=siteName)= siteName
 
         button.drawer-close#drawerClose(type="button" aria-label="Cerrar menú")
           i.fas.fa-times
@@ -896,12 +912,12 @@ html(lang="es")
           .col-lg-4.col-md-6
             .footer-brand
               if setting && setting.logo
-                img(src=setting.logo alt=(setting.siteName || 'Logo'))
+                img(src=setting.logo alt=siteName)
               else if setting && setting.icon
                 i.fas(class=setting.icon)
               else
                 i.fas.fa-shield-alt
-              span= setting && setting.siteName ? setting.siteName : 'JP Security'
+              span= siteName
 
             p= setting && setting.siteTagline ? setting.siteTagline : 'Soluciones integrales en seguridad electrónica.'
 
@@ -996,7 +1012,7 @@ html(lang="es")
         .footer-bottom
           .d-flex.flex-wrap.justify-content-between.align-items-center.gap-2
             small
-              | © #{new Date().getFullYear()} #{setting && setting.siteName ? setting.siteName : 'JP Security'}
+              | © #{new Date().getFullYear()} #{siteName}
               if setting && setting.company && setting.company.legalName
                 |  · #{setting.company.legalName}
             if setting && setting.company && setting.company.ruc

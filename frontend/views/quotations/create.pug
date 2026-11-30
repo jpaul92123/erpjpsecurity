@@ -1,125 +1,173 @@
 extends ../layouts/layout
 
 block content
-  .d-flex.justify-content-between.flex-wrap.flex-md-nowrap.align-items-center.pb-2.mb-3.border-bottom
-    h1.h2
-      i.fas.fa-plus-circle.me-2
-      | Nueva Cotización
-    a.btn.btn-outline-secondary(href="/quotations")
+
+  //- ============================================
+  //- HEADER
+  //- ============================================
+  .d-flex.flex-wrap.justify-content-between.align-items-center.pb-3.mb-4.border-bottom
+    div
+      nav(aria-label="breadcrumb")
+        ol.breadcrumb.mb-1
+          li.breadcrumb-item
+            a.text-decoration-none(href="/quotations") Cotizaciones
+          li.breadcrumb-item.active Nueva Cotización
+      h1.h2.mb-0
+        i.fas.fa-file-invoice.text-primary.me-2
+        | Nueva Cotización
+    a.btn.btn-outline-secondary.rounded-pill.px-3(href="/quotations")
       i.fas.fa-arrow-left.me-1
       | Volver
 
-  .card.border-0.shadow-sm
-    .card-body
-      form(method="POST" action="/quotations" id="quotationForm")
-        //- DATOS DEL CLIENTE
-        .row
-          .col-md-6
-            .mb-3
-              label.form-label Cliente
-              .d-flex
-                select.form-control(name="client" id="clientSelect")
-                  option(value="") Cliente Anónimo
-                  each client in clients
-                    option(value=client._id) #{client.businessName} - #{client.ruc}
-                button.btn.btn-success.ms-2(type="button" id="btnNuevoCliente")
-                  i.fas.fa-user-plus
-          .col-md-6
-            .mb-3
-              label.form-label Válido hasta
-              input.form-control(type="date" name="validUntil" id="validUntil", required)
+  //- ============================================
+  //- FORMULARIO
+  //- ============================================
+  form#quotationForm(method="POST" action="/quotations")
+    .row.g-4
 
-        //- BUSCADOR DE PRODUCTOS
-        .mb-3
-          label.form-label Buscar productos
-          .input-group
-            input.form-control(type="text" id="buscadorProductos" placeholder="Buscar por nombre o modelo...")
-            button.btn.btn-primary(type="button" id="btnBuscar")
-              i.fas.fa-search
-          #resultadosBusqueda.mt-2(style="max-height: 300px; overflow-y: auto; display: none;")
-            table.table.table-sm.table-hover
-              thead
-                tr
-                  th Imagen
-                  th Nombre
-                  th Modelo
-                  th Precio
-                  th Acción
-              tbody#tablaResultados
+      //- ========== COLUMNA IZQUIERDA ==========
+      .col-lg-8
 
-        //- TABLA DE ITEMS AGREGADOS
-        h5.mt-4 Productos Agregados
-        .table-responsive
-          table.table.table-bordered.table-hover
-            thead
-              tr
-                th Imagen
-                th Descripción
-                th Cantidad
-                th P. Unitario
-                th Total
-                th Acciones
-            tbody#tablaItems
-              tr#emptyRow
-                td(colspan="6").text-center No hay productos agregados.
+        //- Datos del cliente
+        .card.border-0.shadow-sm.rounded-3.mb-3
+          .card-header.bg-white.border-bottom.py-3
+            h6.mb-0
+              i.fas.fa-user.text-primary.me-2
+              | Datos del Cliente
+          .card-body
+            .row.g-3
+              .col-md-6
+                label.form-label.fw-semibold Cliente
+                .d-flex.gap-2
+                  select.form-select#clientSelect(name="client")
+                    option(value="") Cliente Anónimo
+                    each client in clients
+                      option(value=client._id)= client.businessName + ' - ' + (client.ruc || 'Sin RUC')
+                  button.btn.btn-success.rounded-pill.px-3(type="button" id="btnNuevoCliente" title="Crear cliente nuevo")
+                    i.fas.fa-user-plus
+              .col-md-6
+                label.form-label.fw-semibold
+                  | Válido hasta
+                  small.text-muted.ms-1 (opcional)
+                input.form-control(type="date" name="validUntil" id="validUntil")
+                small.text-muted Si se deja vacío, se usará +15 días por defecto.
 
-        .row.mt-3
-          .col-md-12.text-end
-            button.btn.btn-sm.btn-success(type="button" id="btnAgregarManual")
-              i.fas.fa-plus-circle
-              | Agregar Manual
+        //- Productos (buscador + tabla)
+        .card.border-0.shadow-sm.rounded-3.mb-3
+          .card-header.bg-white.border-bottom.py-3
+            h6.mb-0
+              i.fas.fa-box.text-primary.me-2
+              | Productos
+          .card-body
 
-        //- CAMPOS ADICIONALES
-        hr
-        .row
-          .col-md-6
-            .mb-3
-              label.form-label RUC / DNI
-              input.form-control(type="text" name="rucDni" placeholder="Número de documento")
-          .col-md-6
-            .mb-3
-              label.form-label Celular
-              input.form-control(type="text" name="celular" placeholder="Número de celular")
-        .row
-          .col-md-6
-            .mb-3
-              label.form-label Modalidad de Pago
-              select.form-control(name="modalidadPago")
-                option(value="Contado") Contado
-                option(value="Crédito") Crédito
-                option(value="Transferencia") Transferencia
-                option(value="Depósito") Depósito
-                option(value="Otro") Otro
-          .col-md-6
-            .mb-3
-              label.form-label Garantía (meses)
-              input.form-control(type="number" name="garantiaMeses" min="0" value="0")
+            //- BUSCADOR DE PRODUCTOS
+            label.form-label.fw-semibold Buscar productos
+            .input-group.mb-2
+              input.form-control(type="text" id="buscadorProductos" placeholder="Buscar por nombre o modelo...")
+              button.btn.btn-primary(type="button" id="btnBuscar")
+                i.fas.fa-search
+            #resultadosBusqueda.mt-2(style="max-height: 300px; overflow-y: auto; display: none;")
+              table.table.table-sm.table-hover.mb-0
+                thead.bg-light
+                  tr
+                    th Imagen
+                    th Nombre
+                    th Modelo
+                    th Precio
+                    th.text-center Acción
+                tbody#tablaResultados
 
-        .mb-3
-          label.form-label Notas
-          textarea.form-control(name="notas" rows="2")
+            //- TABLA DE ITEMS AGREGADOS
+            .table-responsive.mt-3
+              table.table.table-bordered.table-hover.align-middle.mb-0#productsTable
+                thead.bg-light
+                  tr
+                    th Imagen
+                    th Descripción
+                    th Cantidad
+                    th P. Unitario
+                    th Total
+                    th.text-center Acciones
+                tbody#tablaItems
+                  tr#emptyRow
+                    td(colspan="6").text-center.text-muted.py-4
+                      i.fas.fa-box-open.fa-2x.d-block.mb-2.opacity-50
+                      | No hay productos agregados.
 
-        //- IGV Y DESCUENTO
-        .row
-          .col-md-6
-            .form-check
-              input.form-check-input(type="checkbox" id="incluyeIgv", checked , name="includeIgv")
-              label.form-check-label(for="incluyeIgv") Los precios incluyen IGV
-          .col-md-6
+            .text-end.mt-2
+              button.btn.btn-sm.btn-outline-primary.rounded-pill#btnAgregarManual(type="button")
+                i.fas.fa-plus-circle.me-1
+                | Agregar Manual
+
+        //- Campos adicionales (todos opcionales)
+        .card.border-0.shadow-sm.rounded-3.mb-3
+          .card-header.bg-white.border-bottom.py-3
+            h6.mb-0
+              i.fas.fa-info-circle.text-primary.me-2
+              | Información Adicional
+              small.text-muted.ms-1 (todos opcionales)
+          .card-body
+            .row.g-3
+              .col-md-6
+                label.form-label.fw-semibold RUC / DNI
+                input.form-control(type="text" name="rucDni" placeholder="Número de documento")
+              .col-md-6
+                label.form-label.fw-semibold Celular
+                input.form-control(type="text" name="celular" placeholder="Número de celular")
+              .col-md-6
+                label.form-label.fw-semibold Modalidad de Pago
+                select.form-select(name="modalidadPago")
+                  option(value="Contado") Contado
+                  option(value="Crédito") Crédito
+                  option(value="Transferencia") Transferencia
+                  option(value="Depósito") Depósito
+                  option(value="Otro") Otro
+              .col-md-6
+                label.form-label.fw-semibold Garantía (meses)
+                input.form-control(type="number" name="garantiaMeses" min="0" value="0")
+              .col-12
+                label.form-label.fw-semibold Notas
+                textarea.form-control(name="notas" rows="2" placeholder="Observaciones de la cotización")
+
+      //- ========== COLUMNA DERECHA ==========
+      .col-lg-4
+        .card.border-0.shadow-sm.rounded-3.sticky-top(style="top: 100px;")
+          .card-header.bg-white.border-bottom.py-3
+            h6.mb-0
+              i.fas.fa-calculator.text-primary.me-2
+              | Resumen
+          .card-body
+
+            //- Checkbox IGV
+            .form-check.mb-3
+              input.form-check-input(type="checkbox" id="incluyeIgv" name="includeIgv" checked)
+              label.form-check-label(for="incluyeIgv")
+                | Precio incluye IGV
+                small.text-muted.d-block (si está desmarcado se agrega 18%)
+
+            //- Descuento
             .mb-3
-              label.form-label Descuento (S/.)
+              label.form-label.fw-semibold
+                | Descuento (S/.)
+                small.text-muted.ms-1 (opcional)
               input.form-control(type="number" name="discount" id="descuentoMonto" min="0" step="0.01" value="0")
 
-        //- TOTALES
-        #totalProforma.mt-3
+            hr
 
-        //- BOTONES
-        button.btn.btn-primary(type="submit")
-          i.fas.fa-save.me-1
-          | Guardar
-        a.btn.btn-outline-secondary.ms-2(href="/quotations") Cancelar
+            //- Totales dinámicos
+            #totalProforma
 
-  //- MODALES (igual que antes)
+            //- Botones
+            button.btn.btn-primary.w-100.rounded-pill.py-3.fw-bold(type="submit")
+              i.fas.fa-save.me-2
+              | Guardar Cotización
+
+            a.btn.btn-outline-secondary.w-100.rounded-pill.mt-2(href="/quotations")
+              | Cancelar
+
+  //- ============================================
+  //- MODAL: NUEVO CLIENTE
+  //- ============================================
   .modal.fade#modalNuevoCliente(tabindex="-1")
     .modal-dialog
       .modal-content
@@ -130,23 +178,32 @@ block content
           button.btn-close(type="button" data-bs-dismiss="modal")
         .modal-body
           .mb-3
-            label.form-label Nombre / Razón Social *
+            label.form-label.fw-semibold Nombre / Razón Social *
             input.form-control#clienteNombre(type="text", required)
           .mb-3
-            label.form-label RUC
+            label.form-label.fw-semibold
+              | RUC
+              small.text-muted.ms-1 (opcional)
             input.form-control#clienteRuc(type="text")
           .mb-3
-            label.form-label Email
+            label.form-label.fw-semibold
+              | Email
+              small.text-muted.ms-1 (opcional)
             input.form-control#clienteEmail(type="email")
           .mb-3
-            label.form-label Teléfono
+            label.form-label.fw-semibold
+              | Teléfono
+              small.text-muted.ms-1 (opcional)
             input.form-control#clientePhone(type="text")
         .modal-footer
-          button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancelar
-          button.btn.btn-primary#btnGuardarCliente(type="button")
+          button.btn.btn-secondary.rounded-pill(type="button" data-bs-dismiss="modal") Cancelar
+          button.btn.btn-primary.rounded-pill#btnGuardarCliente(type="button")
             i.fas.fa-save.me-1
             | Guardar
 
+  //- ============================================
+  //- MODAL: AGREGAR PRODUCTO MANUAL
+  //- ============================================
   .modal.fade#modalAgregarManual(tabindex="-1")
     .modal-dialog
       .modal-content
@@ -157,28 +214,53 @@ block content
           button.btn-close(type="button" data-bs-dismiss="modal")
         .modal-body
           .mb-3
-            label.form-label Descripción *
+            label.form-label.fw-semibold Descripción *
             input.form-control#manualDescripcion(type="text", required)
           .mb-3
-            label.form-label Precio Unitario (S/.) *
+            label.form-label.fw-semibold Precio Unitario (S/.) *
             input.form-control#manualPrecio(type="number" step="0.01" min="0", required)
           .mb-3
-            label.form-label Cantidad *
+            label.form-label.fw-semibold Cantidad *
             input.form-control#manualCantidad(type="number" min="1" value="1", required)
         .modal-footer
-          button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancelar
-          button.btn.btn-success#btnAgregarManualModal(type="button")
+          button.btn.btn-secondary.rounded-pill(type="button" data-bs-dismiss="modal") Cancelar
+          button.btn.btn-success.rounded-pill#btnAgregarManualModal(type="button")
             i.fas.fa-plus-circle.me-1
             | Agregar
 
-  //- SCRIPTS (con el arreglo)
+  //- ============================================
+  //- ESTILOS
+  //- ============================================
+  style.
+    .sticky-top {
+      position: sticky;
+    }
+    #tablaResultados tr {
+      cursor: pointer;
+    }
+    #tablaResultados tr:hover {
+      background: #f8fafc;
+    }
+    .table > :not(caption) > * > * {
+      vertical-align: middle;
+    }
+    .total-proforma {
+      border-left: 4px solid #198754;
+    }
+
+  //- ============================================
+  //- SCRIPTS
+  //- ============================================
   script.
-    // ========== FECHA AUTOMÁTICA ==========
+    // ========== FECHA AUTOMÁTICA (solo sugerencia) ==========
     document.addEventListener('DOMContentLoaded', function() {
-      const today = new Date();
-      const validUntil = new Date(today);
-      validUntil.setDate(today.getDate() + 15);
-      document.getElementById('validUntil').value = validUntil.toISOString().split('T')[0];
+      const validUntilInput = document.getElementById('validUntil');
+      if (validUntilInput && !validUntilInput.value) {
+        const today = new Date();
+        const suggested = new Date(today);
+        suggested.setDate(today.getDate() + 15);
+        validUntilInput.value = suggested.toISOString().split('T')[0];
+      }
     });
 
     // ========== VARIABLES GLOBALES ==========
@@ -212,7 +294,7 @@ block content
           const select = document.getElementById('clientSelect');
           const option = document.createElement('option');
           option.value = data.client._id;
-          option.text = data.client.businessName + ' - ' + data.client.ruc;
+          option.text = data.client.businessName + ' - ' + (data.client.ruc || 'Sin RUC');
           select.appendChild(option);
           select.value = data.client._id;
           bootstrap.Modal.getInstance(document.getElementById('modalNuevoCliente')).hide();
@@ -243,15 +325,14 @@ block content
         return;
       }
 
-      const item = {
+      items.push({
         product: null,
         description: desc,
         quantity: qty,
         unitPrice: price,
         total: qty * price,
         image: '/img/product-default.png'
-      };
-      items.push(item);
+      });
       renderItems();
       actualizarTotales();
 
@@ -272,7 +353,6 @@ block content
         return;
       }
 
-      console.log('🔍 Buscando:', term);
       const url = '/quotations/api/products/search?q=' + encodeURIComponent(term);
       fetch(url)
         .then(response => {
@@ -283,20 +363,19 @@ block content
           const tbody = document.getElementById('tablaResultados');
           tbody.innerHTML = '';
           if (!data || data.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="text-muted">No se encontraron productos.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="5" class="text-muted text-center py-3">No se encontraron productos.</td></tr>';
           } else {
             data.forEach(p => {
               const price = p.customerPrice || 0;
               const image = p.image || '/img/product-default.png';
               const tr = document.createElement('tr');
-              // ✅ CORRECCIÓN: type="button" para evitar envío del formulario
               tr.innerHTML = `
                 <td><img src="${image}" width="40" height="40" style="object-fit:contain;"></td>
                 <td>${p.name}</td>
                 <td>${p.model || '-'}</td>
                 <td>S/. ${price.toFixed(2)}</td>
-                <td>
-                  <button type="button" class="btn btn-sm btn-success" onclick="agregarItem('${p._id}', '${p.name.replace(/'/g, "\\'")}', ${price}, '${image}')">
+                <td class="text-center">
+                  <button type="button" class="btn btn-sm btn-success rounded-circle" onclick="agregarItem('${p._id}', '${p.name.replace(/'/g, "\\'")}', ${price}, '${image}')">
                     <i class="fas fa-plus"></i>
                   </button>
                 </td>
@@ -312,7 +391,6 @@ block content
         });
     }
 
-    // Eventos del buscador
     buscadorInput.addEventListener('input', function() {
       clearTimeout(timeoutId);
       timeoutId = setTimeout(buscarProductos, 300);
@@ -349,7 +427,13 @@ block content
       const tbody = document.getElementById('tablaItems');
       tbody.innerHTML = '';
       if (items.length === 0) {
-        tbody.innerHTML = `<tr id="emptyRow"><td colspan="6" class="text-center">No hay productos agregados.</td></tr>`;
+        tbody.innerHTML = `
+          <tr id="emptyRow">
+            <td colspan="6" class="text-center text-muted py-4">
+              <i class="fas fa-box-open fa-2x d-block mb-2 opacity-50"></i>
+              No hay productos agregados.
+            </td>
+          </tr>`;
         return;
       }
       items.forEach((item, index) => {
@@ -360,7 +444,7 @@ block content
           <td><input type="number" class="form-control form-control-sm cantidad-input" data-index="${index}" value="${item.quantity}" min="1" style="width:80px;"></td>
           <td><input type="number" class="form-control form-control-sm precio-input" data-index="${index}" value="${item.unitPrice.toFixed(2)}" step="0.01" min="0" style="width:100px;"></td>
           <td>S/. ${item.total.toFixed(2)}</td>
-          <td><button class="btn btn-sm btn-danger" onclick="eliminarItem(${index})"><i class="fas fa-trash"></i></button></td>
+          <td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger rounded-circle" onclick="eliminarItem(${index})"><i class="fas fa-trash"></i></button></td>
         `;
         tbody.appendChild(tr);
       });
@@ -392,45 +476,49 @@ block content
       actualizarTotales();
     }
 
-    // ========== TOTALES ==========
+    // ========== TOTALES (con diseño tipo recibo) ==========
     function actualizarTotales() {
       const subtotal = items.reduce((acc, item) => acc + item.total, 0);
-      const igv = document.getElementById('incluyeIgv').checked ? 0 : subtotal * 0.18;
+      const includeIgv = document.getElementById('incluyeIgv').checked;
+      const igv = includeIgv ? 0 : subtotal * 0.18;
       const descuento = parseFloat(document.getElementById('descuentoMonto').value) || 0;
       const total = subtotal + igv - descuento;
 
-      document.getElementById('totalProforma').innerHTML = `
-        <div class="alert alert-success total-proforma">
-          <div class="d-flex justify-content-between">
-            <span>Subtotal:</span>
-            <span>S/. ${subtotal.toFixed(2)}</span>
-          </div>
-          ${!document.getElementById('incluyeIgv').checked ? `
-          <div class="d-flex justify-content-between">
-            <span>IGV (18%):</span>
-            <span>S/. ${igv.toFixed(2)}</span>
-          </div>` : ''}
-          ${descuento > 0 ? `
-          <div class="d-flex justify-content-between text-danger">
-            <span>Descuento:</span>
-            <span>- S/. ${descuento.toFixed(2)}</span>
-          </div>` : ''}
-          <hr>
-          <div class="d-flex justify-content-between fw-bold fs-5">
-            <span>TOTAL:</span>
-            <span>S/. ${total.toFixed(2)}</span>
-          </div>
+      const container = document.getElementById('totalProforma');
+      container.innerHTML = `
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Subtotal</span>
+          <strong>S/. ${subtotal.toFixed(2)}</strong>
+        </div>
+        ${!includeIgv ? `
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">IGV (18%)</span>
+          <strong>S/. ${igv.toFixed(2)}</strong>
+        </div>` : ''}
+        ${descuento > 0 ? `
+        <div class="d-flex justify-content-between mb-2">
+          <span class="text-muted">Descuento</span>
+          <strong class="text-danger">- S/. ${descuento.toFixed(2)}</strong>
+        </div>` : ''}
+        <hr>
+        <div class="d-flex justify-content-between mb-0">
+          <span class="fw-bold">Total</span>
+          <strong class="text-success fs-4">S/. ${total.toFixed(2)}</strong>
         </div>
       `;
     }
 
-    // ========== EVENTOS ==========
     document.getElementById('incluyeIgv').addEventListener('change', actualizarTotales);
     document.getElementById('descuentoMonto').addEventListener('input', actualizarTotales);
 
     // ========== ENVÍO FORM ==========
     document.getElementById('quotationForm').addEventListener('submit', function(e) {
-      // No se previene el envío, solo se agregan los items ocultos.
+      if (items.length === 0) {
+        e.preventDefault();
+        alert('Agrega al menos un producto a la cotización.');
+        return;
+      }
+
       const container = document.createElement('div');
       items.forEach((item, idx) => {
         const prefix = `items[${idx}]`;
@@ -452,5 +540,5 @@ block content
       this.appendChild(container);
     });
 
-    // ========== INICIALIZAR TOTALES ==========
+    // ========== INICIALIZAR ==========
     actualizarTotales();

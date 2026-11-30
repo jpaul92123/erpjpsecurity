@@ -135,7 +135,7 @@ exports.store = async (req, res) => {
           email: 'anonimo@jpsecurity.com',
           phone: '000000000',
           type: 'Natural',
-          createdBy: userId, // <-- Corregido
+          createdBy: userId,
           isActive: true
         },
         { upsert: true, new: true, setDefaultsOnInsert: true }
@@ -169,7 +169,7 @@ exports.store = async (req, res) => {
       paymentMethod: paymentMethod || 'Efectivo',
       notes: notes || '',
       status: 'Pendiente',
-      createdBy: userId, // <-- Corregido
+      createdBy: userId,
       convertedFromQuotation: convertedFromQuotation || null
     });
 
@@ -449,5 +449,55 @@ exports.changeStatus = async (req, res) => {
   } catch (error) {
     console.error('❌ Error al cambiar estado:', error);
     res.status(500).json({ error: 'Error al cambiar estado' });
+  }
+};
+
+// ============================================================
+// API: BUSCAR PRODUCTOS (para el buscador del form de venta)
+// ============================================================
+exports.searchProducts = async (req, res) => {
+  try {
+    const q = (req.query.q || '').trim();
+    if (q.length < 2) return res.json([]);
+
+    const regex = new RegExp(q, 'i');
+    const products = await Product.find({
+      isActive: true,
+      $or: [{ name: regex }, { model: regex }]
+    })
+      .limit(20)
+      .lean();
+
+    res.json(products);
+  } catch (error) {
+    console.error('❌ Error searchProducts (sales):', error);
+    res.status(500).json({ error: 'Error al buscar productos' });
+  }
+};
+
+// ============================================================
+// API: DATOS DE COTIZACIÓN (para precargar el form de venta)
+// ============================================================
+exports.getQuotationData = async (req, res) => {
+  try {
+    const id = req.params.id;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ error: 'ID inválido' });
+    }
+
+    const quotation = await Quotation.findById(id)
+      .populate('client', 'businessName ruc')
+      .populate('items.product', 'name model image')
+      .lean();
+
+    if (!quotation) {
+      return res.status(404).json({ error: 'Cotización no encontrada' });
+    }
+
+    res.json(quotation);
+  } catch (error) {
+    console.error('❌ Error getQuotationData (sales):', error);
+    res.status(500).json({ error: 'Error al cargar la cotización' });
   }
 };

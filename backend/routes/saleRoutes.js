@@ -10,7 +10,26 @@ const { checkPermission } = require('../middlewares/rbac');
 router.use(auth);
 
 // ============================================================
-// 1️⃣ RUTAS ESPECÍFICAS (van primero)
+// 1️⃣ RUTAS API (específicas — van primero)
+// ⚠️ Deben ir antes de /:id para no colisionar
+// ============================================================
+
+// Búsqueda de productos para el formulario de venta
+router.get(
+  '/api/products/search',
+  checkPermission('create_sale'),
+  saleController.searchProducts
+);
+
+// Datos de una cotización para precargar el formulario de venta
+router.get(
+  '/api/quotations/:id/data',
+  checkPermission('create_sale'),
+  saleController.getQuotationData
+);
+
+// ============================================================
+// 2️⃣ RUTAS CRUD ESPECÍFICAS (van primero)
 // ============================================================
 
 // Listado
@@ -23,7 +42,7 @@ router.get('/create', checkPermission('create_sale'), saleController.create);
 router.post('/', checkPermission('create_sale'), saleController.store);
 
 // ============================================================
-// 2️⃣ RUTAS CON :id Y SUFIJO ESPECÍFICO
+// 3️⃣ RUTAS CON :id Y SUFIJO ESPECÍFICO
 // ⚠️ Van antes de GET /:id
 // ============================================================
 
@@ -36,11 +55,8 @@ router.put('/:id', checkPermission('edit_sale'), saleController.update);
 // Eliminar
 router.delete('/:id', checkPermission('delete_sale'), saleController.destroy);
 
-// (Si agregás impresión, va aquí)
-// router.get('/:id/print', checkPermission('view_sales'), saleController.print);
-
 // ============================================================
-// 3️⃣ DETALLE (SIEMPRE AL FINAL)
+// 4️⃣ DETALLE (SIEMPRE AL FINAL)
 // ⚠️ Atrapa cualquier :id
 // ============================================================
 

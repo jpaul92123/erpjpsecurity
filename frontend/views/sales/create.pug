@@ -161,29 +161,50 @@ block content
                     option(value="Plin") 📱 Plin
                     option(value="Otro") Otro
 
-          //- Productos
+          //- Productos (buscador + tabla)
           .card.border-0.shadow-sm.rounded-3.mb-3
             .card-header.bg-white.border-bottom.py-3
-              .d-flex.justify-content-between.align-items-center
-                h6.mb-0
-                  i.fas.fa-box.text-primary.me-2
-                  | Productos
-                button.btn.btn-sm.btn-outline-primary.rounded-pill(type="button" id="btnAddProduct")
-                  i.fas.fa-plus.me-1
-                  | Agregar producto
+              h6.mb-0
+                i.fas.fa-box.text-primary.me-2
+                | Productos
+            .card-body
 
-            .card-body.p-0
-              .table-responsive
-                table.table.align-middle.mb-0#productsTable
-                  thead.bg-light
+              //- BUSCADOR DE PRODUCTOS
+              label.form-label.fw-semibold Buscar productos
+              .input-group.mb-2
+                input.form-control(type="text" id="buscadorProductos" placeholder="Buscar por nombre o modelo...")
+                button.btn.btn-primary(type="button" id="btnBuscar")
+                  i.fas.fa-search
+              #resultadosBusqueda.mt-2(style="max-height: 300px; overflow-y: auto; display: none;")
+                table.table.table-sm.table-hover
+                  thead
                     tr
-                      th(style="width: 40%;") Producto
-                      th(style="width: 15%;") Cantidad
-                      th(style="width: 20%;") Precio Unit.
-                      th(style="width: 15%;") Subtotal
-                      th(style="width: 10%;") Acción
-                  tbody#productsBody
-                    //- Las filas se generan con JS
+                      th Imagen
+                      th Nombre
+                      th Modelo
+                      th Precio
+                      th Acción
+                  tbody#tablaResultados
+
+              //- TABLA DE ITEMS AGREGADOS
+              .table-responsive.mt-3
+                table.table.table-bordered.table-hover#productsTable
+                  thead
+                    tr
+                      th Imagen
+                      th Descripción
+                      th Cantidad
+                      th P. Unitario
+                      th Total
+                      th Acciones
+                  tbody#tablaItems
+                    tr#emptyRow
+                      td(colspan="6").text-center No hay productos agregados.
+
+              .text-end.mt-2
+                button.btn.btn-sm.btn-outline-primary.rounded-pill#btnAgregarManual(type="button")
+                  i.fas.fa-plus-circle.me-1
+                  | Agregar Manual
 
           //- Notas
           .card.border-0.shadow-sm.rounded-3
@@ -244,6 +265,33 @@ block content
                 | Cancelar
 
   //- ============================================
+  //- MODAL: AGREGAR PRODUCTO MANUAL
+  //- ============================================
+  .modal.fade#modalAgregarManual(tabindex="-1")
+    .modal-dialog
+      .modal-content
+        .modal-header
+          h5.modal-title
+            i.fas.fa-hand-holding.me-2
+            | Agregar Producto Manual
+          button.btn-close(type="button" data-bs-dismiss="modal")
+        .modal-body
+          .mb-3
+            label.form-label Descripción *
+            input.form-control#manualDescripcion(type="text", required)
+          .mb-3
+            label.form-label Precio Unitario (S/.) *
+            input.form-control#manualPrecio(type="number" step="0.01" min="0", required)
+          .mb-3
+            label.form-label Cantidad *
+            input.form-control#manualCantidad(type="number" min="1" value="1", required)
+        .modal-footer
+          button.btn.btn-secondary(type="button" data-bs-dismiss="modal") Cancelar
+          button.btn.btn-success#btnAgregarManualModal(type="button")
+            i.fas.fa-plus-circle.me-1
+            | Agregar
+
+  //- ============================================
   //- ESTILOS
   //- ============================================
   style.
@@ -269,20 +317,6 @@ block content
       justify-content: center;
       flex-shrink: 0;
     }
-
-    .product-row input,
-    .product-row select {
-      border: 1px solid #e2e8f0;
-      border-radius: 0.5rem;
-      padding: 0.5rem;
-      font-size: 0.9rem;
-    }
-    .product-row input:focus,
-    .product-row select:focus {
-      border-color: var(--brand);
-      box-shadow: 0 0 0 3px rgba(13,110,253,0.1);
-    }
-
     .quotation-row {
       cursor: pointer;
       transition: background 0.15s;
@@ -290,7 +324,6 @@ block content
     .quotation-row:hover {
       background: #f8fafc;
     }
-
     .sticky-top {
       position: sticky;
     }
@@ -309,13 +342,11 @@ block content
       const btnFromQuotation = document.getElementById('btnFromQuotation');
       const btnFromScratch = document.getElementById('btnFromScratch');
       const btnBackToOptions1 = document.getElementById('btnBackToOptions1');
-      const btnBackToOptions2 = document.getElementById('btnBackToOptions2');
 
       const quotationListSection = document.getElementById('quotationListSection');
       const saleFormSection = document.getElementById('saleFormSection');
 
-      const btnAddProduct = document.getElementById('btnAddProduct');
-      const productsBody = document.getElementById('productsBody');
+      const btnAgregarManual = document.getElementById('btnAgregarManual');
       const btnCancel = document.getElementById('btnCancel');
 
       const includeIgv = document.getElementById('includeIgv');
@@ -329,9 +360,9 @@ block content
       const clientSelect = document.getElementById('clientSelect');
 
       // ============================================
-      // PRODUCTOS DISPONIBLES (JSON embebido)
+      // VARIABLES GLOBALES
       // ============================================
-      const products = !{JSON.stringify(products || [])};
+      let items = []; // Array de items (igual que cotizaciones)
 
       // ============================================
       // MOSTRAR/OCULTAR SECCIONES
@@ -346,11 +377,7 @@ block content
         document.querySelectorAll('.row.g-4.mb-4')[0].classList.add('d-none');
         quotationListSection.classList.add('d-none');
         saleFormSection.classList.remove('d-none');
-
-        // Si no hay productos aún, agregar uno por defecto
-        if (productsBody.querySelectorAll('.product-row').length === 0) {
-          addProductRow();
-        }
+        recalcTotals();
       }
 
       function showOptions() {
@@ -362,7 +389,6 @@ block content
       if (btnFromQuotation) btnFromQuotation.addEventListener('click', showQuotationList);
       if (btnFromScratch) btnFromScratch.addEventListener('click', showSaleForm);
       if (btnBackToOptions1) btnBackToOptions1.addEventListener('click', showOptions);
-      if (btnBackToOptions2) btnBackToOptions2.addEventListener('click', showOptions);
       if (btnCancel) btnCancel.addEventListener('click', function() {
         if (confirm('¿Cancelar la creación de la venta?')) {
           window.location.href = '/sales';
@@ -388,7 +414,7 @@ block content
       });
 
       function loadQuotationData(quotationId) {
-        fetch(`/quotations/${quotationId}/data`)
+        fetch(`/sales/api/quotations/${quotationId}/data`)
           .then(r => r.json())
           .then(data => {
             if (data.error) {
@@ -401,20 +427,21 @@ block content
               clientSelect.value = data.client._id;
             }
 
-            // Limpiar items
-            productsBody.innerHTML = '';
-
-            // Cargar items
+            // Limpiar items y cargar al array
+            items = [];
             if (data.items && data.items.length) {
               data.items.forEach(item => {
-                addProductRow({
-                  productId: item.product ? item.product._id : '',
+                items.push({
+                  product: item.product ? item.product._id : null,
                   description: item.description,
                   quantity: item.quantity,
-                  unitPrice: item.unitPrice
+                  unitPrice: item.unitPrice,
+                  total: item.quantity * item.unitPrice,
+                  image: item.image || '/img/product-default.png'
                 });
               });
             }
+            renderItems();
 
             // Guardar referencia a la cotización
             convertedFromQuotation.value = quotationId;
@@ -435,8 +462,6 @@ block content
 
             // Mostrar formulario
             showSaleForm();
-
-            // Recalcular
             recalcTotals();
           })
           .catch(err => {
@@ -453,109 +478,187 @@ block content
       }
 
       // ============================================
-      // AGREGAR FILA DE PRODUCTO
+      // BUSCADOR DE PRODUCTOS (fetch dinámico)
       // ============================================
-      function addProductRow(data = {}) {
-        const row = document.createElement('tr');
-        row.className = 'product-row';
+      const buscadorInput = document.getElementById('buscadorProductos');
+      let timeoutId;
 
-        // Generar opciones de productos
-        let productOptions = '<option value="">-- Seleccionar producto --</option>';
-        products.forEach(p => {
-          const selected = (data.productId && String(p._id) === String(data.productId)) ? 'selected' : '';
-          const price = p.customerPrice || 0;
-          productOptions += `<option value="${p._id}" data-price="${price}" data-image="${p.image || ''}" ${selected}>${p.name} - S/. ${price.toFixed(2)}</option>`;
-        });
-
-        row.innerHTML = `
-          <td>
-            <select class="form-select form-select-sm product-select" name="items[][product]">
-              ${productOptions}
-            </select>
-            <input type="text" class="form-control form-control-sm mt-1 product-description" name="items[][description]" placeholder="Descripción adicional" value="${data.description || ''}">
-          </td>
-          <td>
-            <input type="number" class="form-control form-control-sm product-quantity" name="items[][quantity]" value="${data.quantity || 1}" min="1" step="1">
-          </td>
-          <td>
-            <input type="number" class="form-control form-control-sm product-price" name="items[][unitPrice]" value="${data.unitPrice || 0}" min="0" step="0.01">
-          </td>
-          <td>
-            <span class="product-subtotal fw-bold">S/. 0.00</span>
-          </td>
-          <td>
-            <button type="button" class="btn btn-sm btn-outline-danger rounded-circle btn-remove-product">
-              <i class="fas fa-trash"></i>
-            </button>
-          </td>
-        `;
-
-        productsBody.appendChild(row);
-
-        // ============================================
-        // EVENTOS DE LA FILA
-        // ============================================
-        const select = row.querySelector('.product-select');
-        const quantity = row.querySelector('.product-quantity');
-        const price = row.querySelector('.product-price');
-        const description = row.querySelector('.product-description');
-        const btnRemove = row.querySelector('.btn-remove-product');
-
-        // Cuando cambia el select de producto
-        select.addEventListener('change', function() {
-          const opt = this.options[this.selectedIndex];
-          if (opt && opt.value) {
-            const p = opt.dataset.price;
-            price.value = parseFloat(p) || 0;
-            // Auto-llenar descripción con el nombre del producto
-            const productName = opt.text.split(' - ')[0];
-            if (!description.value) {
-              description.value = productName;
-            }
-          }
-          recalcTotals();
-        });
-
-        // Recalcular al cambiar valores
-        [quantity, price, description].forEach(el => {
-          el.addEventListener('input', recalcTotals);
-        });
-
-        // Eliminar fila
-        btnRemove.addEventListener('click', function() {
-          row.remove();
-          recalcTotals();
-        });
-
-        // Si viene con datos, pre-seleccionar
-        if (data.productId) {
-          select.value = data.productId;
+      function buscarProductos() {
+        const term = buscadorInput.value.trim();
+        if (term.length < 2) {
+          document.getElementById('resultadosBusqueda').style.display = 'none';
+          return;
         }
 
-        recalcTotals();
+        const url = '/sales/api/products/search?q=' + encodeURIComponent(term);
+        fetch(url)
+          .then(response => {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+          })
+          .then(data => {
+            const tbody = document.getElementById('tablaResultados');
+            tbody.innerHTML = '';
+            if (!data || data.length === 0) {
+              tbody.innerHTML = '<tr><td colspan="5" class="text-muted">No se encontraron productos.</td></tr>';
+            } else {
+              data.forEach(p => {
+                const price = p.customerPrice || 0;
+                const image = p.image || '/img/product-default.png';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                  <td><img src="${image}" width="40" height="40" style="object-fit:contain;"></td>
+                  <td>${p.name}</td>
+                  <td>${p.model || '-'}</td>
+                  <td>S/. ${price.toFixed(2)}</td>
+                  <td>
+                    <button type="button" class="btn btn-sm btn-success" onclick="agregarItem('${p._id}', '${p.name.replace(/'/g, "\\'")}', ${price}, '${image}')">
+                      <i class="fas fa-plus"></i>
+                    </button>
+                  </td>
+                `;
+                tbody.appendChild(tr);
+              });
+            }
+            document.getElementById('resultadosBusqueda').style.display = 'block';
+          })
+          .catch(error => {
+            console.error('Error:', error);
+            alert('Error al buscar productos: ' + error.message);
+          });
       }
 
-      if (btnAddProduct) {
-        btnAddProduct.addEventListener('click', function() {
-          addProductRow();
+      if (buscadorInput) {
+        buscadorInput.addEventListener('input', function() {
+          clearTimeout(timeoutId);
+          timeoutId = setTimeout(buscarProductos, 300);
+        });
+        document.getElementById('btnBuscar').addEventListener('click', buscarProductos);
+        buscadorInput.addEventListener('keypress', function(e) {
+          if (e.key === 'Enter') { e.preventDefault(); buscarProductos(); }
         });
       }
+
+      // ============================================
+      // AGREGAR ITEM (desde buscador)
+      // ============================================
+      window.agregarItem = function(productId, description, price, image) {
+        const existente = items.find(item => item.description === description && item.product === productId);
+        if (existente) {
+          existente.quantity += 1;
+          existente.total = existente.quantity * existente.unitPrice;
+        } else {
+          items.push({
+            product: productId,
+            description: description,
+            quantity: 1,
+            unitPrice: price,
+            total: price,
+            image: image || '/img/product-default.png'
+          });
+        }
+        renderItems();
+        recalcTotals();
+        document.getElementById('resultadosBusqueda').style.display = 'none';
+        buscadorInput.value = '';
+      };
+
+      // ============================================
+      // AGREGAR MANUAL (modal)
+      // ============================================
+      if (btnAgregarManual) {
+        btnAgregarManual.addEventListener('click', function() {
+          const modal = new bootstrap.Modal(document.getElementById('modalAgregarManual'));
+          modal.show();
+        });
+      }
+
+      const btnAgregarManualModal = document.getElementById('btnAgregarManualModal');
+      if (btnAgregarManualModal) {
+        btnAgregarManualModal.addEventListener('click', function() {
+          const desc = document.getElementById('manualDescripcion').value.trim();
+          const price = parseFloat(document.getElementById('manualPrecio').value);
+          const qty = parseInt(document.getElementById('manualCantidad').value) || 1;
+
+          if (!desc || isNaN(price) || price < 0) {
+            alert('Completa todos los campos correctamente.');
+            return;
+          }
+
+          items.push({
+            product: null,
+            description: desc,
+            quantity: qty,
+            unitPrice: price,
+            total: qty * price,
+            image: '/img/product-default.png'
+          });
+          renderItems();
+          recalcTotals();
+
+          document.getElementById('manualDescripcion').value = '';
+          document.getElementById('manualPrecio').value = '';
+          document.getElementById('manualCantidad').value = '1';
+          bootstrap.Modal.getInstance(document.getElementById('modalAgregarManual')).hide();
+        });
+      }
+
+      // ============================================
+      // RENDERIZAR TABLA DE ITEMS
+      // ============================================
+      function renderItems() {
+        const tbody = document.getElementById('tablaItems');
+        tbody.innerHTML = '';
+        if (items.length === 0) {
+          tbody.innerHTML = `<tr id="emptyRow"><td colspan="6" class="text-center">No hay productos agregados.</td></tr>`;
+          return;
+        }
+        items.forEach((item, index) => {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td><img src="${item.image || '/img/product-default.png'}" width="40" height="40" style="object-fit:contain;"></td>
+            <td>${item.description}</td>
+            <td><input type="number" class="form-control form-control-sm cantidad-input" data-index="${index}" value="${item.quantity}" min="1" style="width:80px;"></td>
+            <td><input type="number" class="form-control form-control-sm precio-input" data-index="${index}" value="${item.unitPrice.toFixed(2)}" step="0.01" min="0" style="width:100px;"></td>
+            <td>S/. ${item.total.toFixed(2)}</td>
+            <td><button type="button" class="btn btn-sm btn-danger" onclick="eliminarItem(${index})"><i class="fas fa-trash"></i></button></td>
+          `;
+          tbody.appendChild(tr);
+        });
+
+        document.querySelectorAll('.cantidad-input').forEach(input => {
+          input.addEventListener('change', function() {
+            const idx = parseInt(this.dataset.index);
+            const qty = parseFloat(this.value) || 1;
+            items[idx].quantity = qty;
+            items[idx].total = qty * items[idx].unitPrice;
+            renderItems();
+            recalcTotals();
+          });
+        });
+        document.querySelectorAll('.precio-input').forEach(input => {
+          input.addEventListener('change', function() {
+            const idx = parseInt(this.dataset.index);
+            const price = parseFloat(this.value) || 0;
+            items[idx].unitPrice = price;
+            items[idx].total = items[idx].quantity * price;
+            renderItems();
+            recalcTotals();
+          });
+        });
+      }
+
+      window.eliminarItem = function(index) {
+        items.splice(index, 1);
+        renderItems();
+        recalcTotals();
+      };
 
       // ============================================
       // RECALCULAR TOTALES
       // ============================================
       function recalcTotals() {
-        const rows = productsBody.querySelectorAll('.product-row');
-        let subtotal = 0;
-
-        rows.forEach(row => {
-          const q = parseFloat(row.querySelector('.product-quantity').value) || 0;
-          const p = parseFloat(row.querySelector('.product-price').value) || 0;
-          const itemSubtotal = q * p;
-          subtotal += itemSubtotal;
-          row.querySelector('.product-subtotal').textContent = 'S/. ' + itemSubtotal.toFixed(2);
-        });
-
+        const subtotal = items.reduce((acc, item) => acc + item.total, 0);
         const includeIgvBool = includeIgv.checked;
         const igv = includeIgvBool ? 0 : subtotal * 0.18;
         const discount = parseFloat(discountInput.value) || 0;
@@ -586,5 +689,36 @@ block content
 
       includeIgv.addEventListener('change', recalcTotals);
       discountInput.addEventListener('input', recalcTotals);
+
+      // ============================================
+      // ENVÍO DEL FORMULARIO (generar hidden inputs)
+      // ============================================
+      const formCreateSale = document.getElementById('formCreateSale');
+      formCreateSale.addEventListener('submit', function(e) {
+        if (items.length === 0) {
+          e.preventDefault();
+          alert('Agrega al menos un producto a la venta.');
+          return;
+        }
+        const container = document.createElement('div');
+        items.forEach((item, idx) => {
+          const prefix = `items[${idx}]`;
+          const fields = [
+            { name: 'product', value: item.product || '' },
+            { name: 'description', value: item.description },
+            { name: 'quantity', value: item.quantity },
+            { name: 'unitPrice', value: item.unitPrice },
+            { name: 'image', value: item.image || '' }
+          ];
+          fields.forEach(f => {
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = `${prefix}[${f.name}]`;
+            input.value = f.value;
+            container.appendChild(input);
+          });
+        });
+        this.appendChild(container);
+      });
 
     });
