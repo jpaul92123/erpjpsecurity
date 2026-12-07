@@ -35,6 +35,25 @@ const normalizeProduct = (p) => {
   };
 };
 
+// 🔑 Helper: construir URL pública del producto (para Open Graph / Facebook)
+const buildPublicProductUrl = (productId) => {
+  const base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  if (!base) return '';
+  return `${base}/products/${productId}`;
+};
+
+// 🔑 Helper: construir URL pública de la imagen del producto
+const buildPublicProductImage = (imagePath) => {
+  if (!imagePath) return '';
+  // Si ya es una URL absoluta (http/https), devolverla tal cual
+  if (/^https?:\/\//i.test(imagePath)) return imagePath;
+  const base = (process.env.PUBLIC_URL || '').replace(/\/+$/, '');
+  if (!base) return imagePath;
+  // Asegurar slash inicial
+  const cleanPath = imagePath.startsWith('/') ? imagePath : `/${imagePath}`;
+  return `${base}${cleanPath}`;
+};
+
 // ============================================
 // LISTADO DE PRODUCTOS
 // ============================================
@@ -294,7 +313,7 @@ exports.destroy = async (req, res) => {
 };
 
 // ============================================
-// DETALLE DE PRODUCTO (CON RELACIONADOS)
+// DETALLE DE PRODUCTO (CON RELACIONADOS + OPEN GRAPH)
 // ============================================
 exports.detail = async (req, res) => {
   try {
@@ -324,10 +343,16 @@ exports.detail = async (req, res) => {
       relatedProducts = related.map(normalizeProduct);
     }
 
+    // 🔑 URLs públicas para Open Graph / Facebook
+    const publicProductUrl = buildPublicProductUrl(product._id);
+    const publicProductImage = buildPublicProductImage(product.image);
+
     res.render('products/detail', {
       title: product.name,
       product: normalizedProduct,
-      relatedProducts
+      relatedProducts,
+      publicProductUrl,
+      publicProductImage
     });
   } catch (error) {
     console.error('Error en detalle:', error);
